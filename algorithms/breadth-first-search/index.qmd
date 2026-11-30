@@ -1,68 +1,348 @@
 ---
 title: "Breadth-First Search"
-description: "From ripples in a pond to interview level: the queue and its layers, dist(v) = dist(u) + 1, the layer proof that BFS finds shortest paths in unweighted graphs, parent pointers, multi-source BFS, and hard problems (Rotting Oranges, Word Ladder, Bus Routes) solved math-first."
+description: "BFS versus DFS, interactive binary tree and FIFO queue, mathematical formulation, shortest-distance layers, Java examples and interview problems."
 ---
 
-Breadth-first search (BFS) explores a graph in **rings**: first everything one step from the start, then everything two steps away, and so on. Because it reaches each vertex through the fewest possible edges, BFS is *the* shortest-path algorithm when every edge counts the same. This lesson builds BFS with a queue, proves why its distances are shortest, recovers the paths themselves, starts from many places at once, and solves three interview problems whose graphs are hidden inside grids, words and bus routes.
-
-All code is in [`BreadthFirstSearchLab.java`](BreadthFirstSearchLab.java). Run it from this folder with `java BreadthFirstSearchLab.java`; it checks every number on this page and prints `OK`.
+**Depth-first search (DFS) explores depth first, whereas breadth-first search (BFS) explores distance from the starting vertex first.** DFS uses a stack (often the call stack); BFS uses a first-in, first-out (FIFO) queue.
 
 ## The problem
 
-A small metro has 5 stations and 5 tracks:
+Consider the same binary tree as in [Depth-First Search](../depth-first-search/index.qmd). A is the root, B and C are its children, and D, E, F and G are the leaves. How do we visit every reachable vertex in increasing order of distance from A?
 
-```text
-  0 ──── 1
-  │      │
-  3 ──── 2
-  │
-  4
+
+```{=html}
+<div class="row g-3 my-3">
+<div class="col-md-6"><div class="border rounded p-2 h-100"><strong>DFS — depth first</strong><svg viewBox="0 0 700 350" width="100%" role="img" aria-label="DFS order A, B, D, E, C, F, G"><line x1="350" y1="60" x2="180" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line x1="350" y1="60" x2="520" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line x1="180" y1="180" x2="95" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="180" y1="180" x2="265" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="520" y1="180" x2="435" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="520" y1="180" x2="605" y2="300" stroke="#94a3b8" stroke-width="3"/><g><circle cx="350" cy="60" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="350" y="60" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">A</text><circle cx="387" cy="28" r="16" fill="#64748b"/><text x="387" y="28" dy=".35em" font-size="19" text-anchor="middle" fill="white">1</text></g><g><circle cx="180" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="180" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">B</text><circle cx="217" cy="148" r="16" fill="#64748b"/><text x="217" y="148" dy=".35em" font-size="19" text-anchor="middle" fill="white">2</text></g><g><circle cx="520" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="520" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">C</text><circle cx="557" cy="148" r="16" fill="#64748b"/><text x="557" y="148" dy=".35em" font-size="19" text-anchor="middle" fill="white">5</text></g><g><circle cx="95" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="95" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">D</text><circle cx="132" cy="268" r="16" fill="#64748b"/><text x="132" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">3</text></g><g><circle cx="265" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="265" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">E</text><circle cx="302" cy="268" r="16" fill="#64748b"/><text x="302" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">4</text></g><g><circle cx="435" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="435" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">F</text><circle cx="472" cy="268" r="16" fill="#64748b"/><text x="472" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">6</text></g><g><circle cx="605" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="605" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">G</text><circle cx="642" cy="268" r="16" fill="#64748b"/><text x="642" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">7</text></g></svg><div class="text-center"><code>A → B → D → E → C → F → G</code></div></div></div>
+<div class="col-md-6"><div class="border rounded p-2 h-100"><strong>BFS — level by level</strong><svg viewBox="0 0 700 350" width="100%" role="img" aria-label="BFS order A, B, C, D, E, F, G"><rect x="10" y="15" width="680" height="90" rx="8" fill="#2563eb" opacity=".08"/><rect x="10" y="135" width="680" height="90" rx="8" fill="#2563eb" opacity=".08"/><rect x="10" y="255" width="680" height="90" rx="8" fill="#2563eb" opacity=".08"/><line x1="350" y1="60" x2="180" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line x1="350" y1="60" x2="520" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line x1="180" y1="180" x2="95" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="180" y1="180" x2="265" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="520" y1="180" x2="435" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line x1="520" y1="180" x2="605" y2="300" stroke="#94a3b8" stroke-width="3"/><g><circle cx="350" cy="60" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="350" y="60" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">A</text><circle cx="387" cy="28" r="16" fill="#2563eb"/><text x="387" y="28" dy=".35em" font-size="19" text-anchor="middle" fill="white">1</text></g><g><circle cx="180" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="180" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">B</text><circle cx="217" cy="148" r="16" fill="#2563eb"/><text x="217" y="148" dy=".35em" font-size="19" text-anchor="middle" fill="white">2</text></g><g><circle cx="520" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="520" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">C</text><circle cx="557" cy="148" r="16" fill="#2563eb"/><text x="557" y="148" dy=".35em" font-size="19" text-anchor="middle" fill="white">3</text></g><g><circle cx="95" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="95" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">D</text><circle cx="132" cy="268" r="16" fill="#2563eb"/><text x="132" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">4</text></g><g><circle cx="265" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="265" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">E</text><circle cx="302" cy="268" r="16" fill="#2563eb"/><text x="302" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">5</text></g><g><circle cx="435" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="435" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">F</text><circle cx="472" cy="268" r="16" fill="#2563eb"/><text x="472" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">6</text></g><g><circle cx="605" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="605" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">G</text><circle cx="642" cy="268" r="16" fill="#2563eb"/><text x="642" y="268" dy=".35em" font-size="19" text-anchor="middle" fill="white">7</text></g></svg><div class="text-center"><code>A → B → C → D → E → F → G</code></div></div></div>
+</div>
 ```
 
-The tracks are 0–1, 1–2, 2–3, 0–3 and 3–4. What is the fewest number of stops from station 0 to each station?
+| Aspect | DFS | BFS |
+| --- | --- | --- |
+| Exploration | Deep branch first | Level by level |
+| Data structure | Stack | Queue |
+| Processing order | LIFO | FIFO |
+| Implementation | Recursion or explicit stack | Usually iteration |
+| Shortest path in an unweighted graph | Not guaranteed | Guaranteed |
+| Time (adjacency lists) | $O(|V|+|E|)$ | $O(|V|+|E|)$ |
+| Auxiliary space | $O(|V|)$ for recursive graph DFS | $O(|V|)$ |
 
-- Depth-first search (the previous lesson) does find a way to station 4, but following the lists in order it goes $0 \to 1 \to 2 \to 3 \to 4$: 4 stops. The best route, $0 \to 3 \to 4$, has 2.
-- Trying every route and keeping the shortest is exponential in general.
-- BFS gives every station's fewest stops in one pass: $\text{dist} = [0, 1, 2, 1, 2]$, in $V + 2E = 5 + 10 = 15$ steps.
+The numbered nodes indicate first visits. The sequences are discovery orders, not necessarily continuous paths.
 
 ## Explain it like I'm ten
 
-::: {.callout-tip}
-Drop a stone into a still pond. A ring of ripples spreads out: first a small circle, then a bigger one, then a bigger one. Every point of the water is reached by the **first** ripple that gets there, and that ripple took the shortest way.
-
-BFS is that ripple. Suppose you want to find someone who sells mangoes. You ask all your friends first. If none of them sells mangoes, you ask your friends' friends, and then *their* friends. To keep the order fair, you write the people to ask on a list, add new names at the **bottom**, and always ask the person at the **top**. That list is a *queue*: first in, first out, like the line at a shop. Because you finish every friend before any friend-of-a-friend, the first mango seller you find is the closest one.
-
-This mango-seller story is how Aditya Bhargava teaches BFS in Chapter 6 of *Grokking Algorithms*. Edward F. Moore published the method in 1959 as a way to find the shortest path through a maze.
-:::
+Imagine dropping a stone into a pond. Ripples move outwards: first to nearby points, then to points further away. BFS behaves similarly on a graph. Imagine a queue of people at a shop: new arrivals join the rear, and the person at the front is served first. BFS puts newly discovered vertices at the rear, so earlier discoveries are processed before later ones.
 
 ## From simple to advanced
 
-### Level 1: a queue and one rule
+### Level 1: the mathematical definition of BFS
 
-Keep a queue of vertices to explore and an array `dist`, where $-1$ means "not reached yet". Take the vertex at the front; each neighbour it reaches for the first time is **one step further**:
+**1. Define the graph.**
 
 $$
-\text{dist}(s) = 0, \qquad \text{dist}(v) = \text{dist}(u) + 1 \ \text{ when } v \text{ is first reached from } u
+\boxed{G=(V,E)}
 $$
 
-where:
+where $V$ is the finite set of vertices and $E$ is the set of edges.
 
-- $s$ is the start vertex, the *source*;
-- $u$ is the vertex just taken from the front of the queue, and $v$ a neighbour of $u$ that has not been reached before;
-- once $\text{dist}(v)$ is set it never changes, so every vertex enters the queue at most once.
+Example: $V=\{A,B,C,D,E,F,G\}$ and $E=\{(A,B),(A,C),(B,D),(B,E),(C,F),(C,G)\}$. These are directed edges from parent to child: 7 vertices and 6 edges.
 
-Example: the metro, with neighbour lists $N(0) = [1, 3]$, $N(1) = [0, 2]$, $N(2) = [1, 3]$, $N(3) = [2, 0, 4]$, $N(4) = [3]$.
+**2. Define the neighbours.**
 
-| Step | Take $u$ | Newly reached $v$ | $\text{dist}(v)$ | Queue after the step |
-| --- | --- | --- | --- | --- |
-| start | | 0 | 0 | `[0]` |
-| 1 | 0 | 1, 3 | $0 + 1 = 1$ | `[1, 3]` |
-| 2 | 1 | 2 | $1 + 1 = 2$ | `[3, 2]` |
-| 3 | 3 | 4 | $1 + 1 = 2$ | `[2, 4]` |
-| 4 | 2 | none | | `[4]` |
-| 5 | 4 | none | | `[]` |
+$$
+\boxed{N(v)=\{u\in V\mid(v,u)\in E\}}
+$$
 
-The result is $\text{dist} = [0, 1, 2, 1, 2]$. Station 4 is 2 stops away.
+where $v$ is the current vertex, $u$ is a candidate neighbour, $\in$ means belongs to, and the vertical bar means such that. Store the neighbours in an ordered adjacency list for deterministic traversal.
+
+Example: $N(A)=\{B,C\}$, $N(B)=\{D,E\}$, $N(C)=\{F,G\}$, and $N(D)=\varnothing$ (the empty set).
+
+**3. Define the visited set.**
+
+$$
+\boxed{S\subseteq V,\qquad S\leftarrow S\cup\{u\}}
+$$
+
+where $S$ is the set of discovered vertices, $\subseteq$ means is a subset of, $\cup$ is set union, and $\leftarrow$ updates the state.
+
+Example: if $S=\{A,B\}$ and we discover C, then $S=\{A,B,C\}$. A vertex is marked at enqueue time, not dequeue time. Like ordinary graph DFS, BFS never removes a visited mark.
+
+**4. Define the queue.**
+
+$$
+\boxed{Q=[q_1,q_2,\ldots,q_n]}
+$$
+
+where $Q$ is an ordered sequence, $q_1$ is its front, $q_n$ is its rear and $n$ is its current length. A queue is not a set: order matters.
+
+Example: $Q=[B,C,D]$ means B is processed next, followed by C and D.
+
+Enqueue appends an element to the rear:
+
+$$
+\boxed{Q\leftarrow Q+[u]}
+$$
+
+where $+$ denotes sequence concatenation and $u$ is the newly discovered vertex.
+
+Example: $[B,C]+[D]=[B,C,D]$.
+
+Dequeue removes the first element:
+
+$$
+\boxed{v\leftarrow q_1,\qquad Q\leftarrow[q_2,\ldots,q_n]}
+$$
+
+where $v$ is the removed vertex, and the new queue contains the remaining elements in their original order. The queue must be non-empty.
+
+Example: dequeuing $[B,C,D]$ gives $v=B$ and $Q=[C,D]$.
+
+**5. Define the exploration condition.**
+
+$$
+\boxed{u\in N(v)\land u\notin S}
+$$
+
+where $\land$ means logical AND and $\notin$ means does not belong to. Only an undiscovered neighbour may be enqueued.
+
+Example: at B with $S=\{A,B,C\}$, D and E are both undiscovered. Mark D and append it, then mark E and append it. The queue $[C]$ becomes $[C,D,E]$. C must be processed before D.
+
+**6. Put the rules together.**
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{BFS}(s):\quad &S\leftarrow\{s\},\quad Q\leftarrow[s]\\
+&\text{while }Q\ne []:\\
+&\quad v\leftarrow Q[0]\\
+&\quad Q\leftarrow Q[1:]\\
+&\quad\text{for each }u\in N(v)\text{ in list order}:\\
+&\qquad\text{if }u\notin S:\\
+&\qquad\quad S\leftarrow S\cup\{u\}\\
+&\qquad\quad Q\leftarrow Q+[u]
+\end{aligned}
+}
+$$
+
+where $s\in V$ is the source, $Q[0]$ is the front element (zero-based indexing), $Q[1:]$ is the remaining sequence, and $[]$ is the empty queue. The neighbour condition is checked against the updated shared visited set on every iteration.
+
+Example: starting at A, initialise $Q=[A]$, $S=\{A\}$. Dequeue A, discover B and C and obtain $Q=[B,C]$. Dequeue B next, giving $Q=[C,D,E]$. Continue until the queue is empty.
+
+### Interactive tree: step-by-step BFS
+
+Click Next step or drag the slider. Each vertex has a dequeue step and a completion step. Orange is the current vertex, blue means discovered and waiting in the queue, green means processed, and grey means undiscovered. The visited set includes queued, current and processed vertices. Distances appear as vertices are discovered.
+
+
+```{=html}
+<div id="bfs-tree-demo" class="border rounded p-3 my-3">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><strong>BFS simulation</strong><span data-step>Step 0 / 14</span></div>
+  <svg viewBox="0 0 700 365" width="100%" role="img" aria-label="Binary tree A with children B and C and leaves D E F G; levels show edge distance" style="display:block;max-width:740px;margin:auto">
+<rect x="8" y="12" width="684" height="100" rx="8" fill="#2563eb" opacity=".06"/><text x="16" y="34" font-size="16" fill="currentColor">L0</text>
+<rect x="8" y="132" width="684" height="100" rx="8" fill="#2563eb" opacity=".06"/><text x="16" y="154" font-size="16" fill="currentColor">L1</text>
+<rect x="8" y="252" width="684" height="100" rx="8" fill="#2563eb" opacity=".06"/><text x="16" y="274" font-size="16" fill="currentColor">L2</text>
+<line data-from="A" data-to="B" x1="350" y1="60" x2="180" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line data-from="A" data-to="C" x1="350" y1="60" x2="520" y2="180" stroke="#94a3b8" stroke-width="3"/>
+<line data-from="B" data-to="D" x1="180" y1="180" x2="95" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line data-from="B" data-to="E" x1="180" y1="180" x2="265" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line data-from="C" data-to="F" x1="520" y1="180" x2="435" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<line data-from="C" data-to="G" x1="520" y1="180" x2="605" y2="300" stroke="#94a3b8" stroke-width="3"/>
+<g data-node="A"><circle cx="350" cy="60" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="350" y="60" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">A</text><text data-distance x="350" y="109" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="B"><circle cx="180" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="180" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">B</text><text data-distance x="180" y="229" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="C"><circle cx="520" cy="180" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="520" y="180" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">C</text><text data-distance x="520" y="229" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="D"><circle cx="95" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="95" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">D</text><text data-distance x="95" y="349" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="E"><circle cx="265" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="265" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">E</text><text data-distance x="265" y="349" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="F"><circle cx="435" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="435" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">F</text><text data-distance x="435" y="349" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+<g data-node="G"><circle cx="605" cy="300" r="32" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/><text x="605" y="300" dy=".35em" text-anchor="middle" font-size="26" font-weight="600" fill="#172033">G</text><text data-distance x="605" y="349" text-anchor="middle" font-size="15" fill="currentColor"></text></g>
+  </svg>
+  <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap">
+    <span><span style="color:#d97706">●</span> Current</span>
+    <span><span style="color:#2563eb">●</span> Queued</span>
+    <span><span style="color:#16a34a">●</span> Processed</span>
+    <span><span style="color:#94a3b8">●</span> Undiscovered</span>
+  </div>
+  <hr>
+  <div aria-live="polite" aria-atomic="true">
+    <strong>FIFO queue (front → rear)</strong>
+    <div data-queue style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;min-height:2.8rem">A</div>
+    <div><strong>Visited set S:</strong> <code data-visited>{A}</code></div>
+    <div><strong>Processing order:</strong> <code data-order>Empty</code></div>
+    <div><strong>Distances:</strong> <code data-dist>A: 0</code></div>
+    <p data-message class="mt-2">Mark A as discovered and enqueue A.</p>
+  </div>
+  <label for="bfs-tree-slider">Traversal step</label>
+  <input id="bfs-tree-slider" type="range" min="0" max="14" value="0" class="form-range">
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="button" class="btn btn-outline-secondary" data-reset>Reset</button>
+    <button type="button" class="btn btn-outline-secondary" data-prev disabled>Previous</button>
+    <button type="button" class="btn btn-primary" data-next>Next step →</button>
+  </div>
+  <noscript>Enable JavaScript to step through the tree. BFS order: A → B → C → D → E → F → G.</noscript>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("bfs-tree-demo");
+  const q = selector => root.querySelector(selector);
+  const graph = { A: ["B", "C"], B: ["D", "E"], C: ["F", "G"], D: [], E: [], F: [], G: [] };
+  const queue = ["A"], visited = new Set(["A"]), done = [], distance = { A: 0 }, frames = [];
+  function record(current, message) {
+    frames.push({ current, queue: [...queue], visited: [...visited], done: [...done], distance: { ...distance }, message });
+  }
+  record(null, "Initialise: mark A as discovered and enqueue A at distance 0.");
+  while (queue.length) {
+    const v = queue.shift();
+    record(v, "Dequeue " + v + " from the front. Examine its neighbours.");
+    const added = [];
+    for (const u of graph[v]) {
+      if (visited.has(u)) continue;
+      visited.add(u);
+      distance[u] = distance[v] + 1;
+      queue.push(u);
+      added.push(u);
+    }
+    done.push(v);
+    record(null, added.length
+      ? "Finish " + v + ". Discover and enqueue " + added.join(", ") + " at distance " + (distance[v] + 1) + "."
+      : "Finish " + v + ". No undiscovered neighbours." + (queue.length ? "" : " Queue empty: BFS is complete."));
+  }
+  const slider = q("#bfs-tree-slider");
+  let step = 0;
+  function render(index) {
+    step = Math.max(0, Math.min(frames.length - 1, index));
+    const f = frames[step];
+    for (const node of root.querySelectorAll("[data-node]")) {
+      const name = node.dataset.node, seen = f.visited.includes(name);
+      const color = name === f.current ? "#d97706" : f.done.includes(name) ? "#16a34a" : seen ? "#2563eb" : "#94a3b8";
+      node.querySelector("circle").setAttribute("fill", seen ? color : "#f1f5f9");
+      node.querySelector("circle").setAttribute("stroke", color);
+      node.querySelector("text").setAttribute("fill", seen ? "#fff" : "#172033");
+      node.querySelector("[data-distance]").textContent = seen ? "d = " + f.distance[name] : "";
+    }
+    for (const edge of root.querySelectorAll("[data-from]")) {
+      const active = f.current === edge.dataset.from;
+      edge.setAttribute("stroke", active ? "#d97706" : "#94a3b8");
+      edge.setAttribute("stroke-width", active ? "5" : "3");
+    }
+    const queueView = q("[data-queue]");
+    queueView.replaceChildren();
+    if (!f.queue.length) queueView.textContent = "Empty []";
+    for (const name of f.queue) {
+      const cell = document.createElement("span");
+      cell.className = "border rounded px-3 py-1";
+      cell.style.borderColor = "#2563eb";
+      cell.textContent = name;
+      queueView.appendChild(cell);
+    }
+    q("[data-step]").textContent = "Step " + step + " / " + (frames.length - 1);
+    q("[data-visited]").textContent = "{" + f.visited.join(", ") + "}";
+    q("[data-order]").textContent = f.done.join(" → ") || "Empty";
+    q("[data-dist]").textContent = f.visited.map(v => v + ": " + f.distance[v]).join(", ");
+    q("[data-message]").textContent = f.message;
+    slider.value = String(step);
+    q("[data-prev]").disabled = step === 0;
+    q("[data-next]").disabled = step === frames.length - 1;
+  }
+  slider.max = String(frames.length - 1);
+  slider.addEventListener("input", () => render(Number(slider.value)));
+  q("[data-reset]").addEventListener("click", () => render(0));
+  q("[data-prev]").addEventListener("click", () => render(step - 1));
+  q("[data-next]").addEventListener("click", () => render(step + 1));
+  render(0);
+})();
+</script>
+```
+
+### Mathematical tracking
+
+The following table shows the queue **after** each vertex is fully processed.
+
+| Current vertex | Newly discovered neighbours | Queue $Q$ | Visited set $S$ |
+| --- | --- | --- | --- |
+| Initial | A | [A] | A |
+| A | B, C | [B, C] | A, B, C |
+| B | D, E | [C, D, E] | A, B, C, D, E |
+| C | F, G | [D, E, F, G] | A, B, C, D, E, F, G |
+| D | None | [E, F, G] | Unchanged |
+| E | None | [F, G] | Unchanged |
+| F | None | [G] | Unchanged |
+| G | None | [] | Unchanged |
+
+The traversal order is $A\to B\to C\to D\to E\to F\to G$. The queue guarantees C is processed before D, even though D has already been discovered from B.
+
+### Level 2: mathematical layers and shortest distances
+
+Define the source layer and the next layer by set operations:
+
+$$
+\boxed{
+L_0=\{s\},\qquad
+L_{k+1}=
+\left(\bigcup_{v\in L_k}N(v)\right)
+\setminus
+\left(\bigcup_{i=0}^{k}L_i\right)
+}
+$$
+
+where $L_k$ is the set of vertices exactly $k$ edges from the source, $k$ is a non-negative integer, $\bigcup$ collects the union of sets, and $\setminus$ removes all previously discovered vertices.
+
+Example: for the binary tree,
+
+- $L_0=\{A\}$.
+- $L_1=N(A)\setminus L_0=\{B,C\}\setminus\{A\}=\{B,C\}$.
+- $L_2=(N(B)\cup N(C))\setminus(L_0\cup L_1)=\{D,E,F,G\}\setminus\{A,B,C\}=\{D,E,F,G\}$.
+- $L_3=\varnothing$, because all four leaves have no outgoing edges.
+
+The blue-tinted horizontal bands in the interactive tree correspond to these three non-empty layers.
+
+Let $d(v)$ store the current distance estimate. Initially:
+
+$$
+\boxed{d(v)=
+\begin{cases}
+0 & v=s\\
+\infty & v\ne s
+\end{cases}}
+$$
+
+where $d(v)$ measures the number of edges from $s$ to $v$, and $\infty$ means not yet discovered. It remains infinite for an unreachable vertex.
+
+Example: $d(A)=0$, and all other distances are initially infinite.
+
+When BFS first discovers neighbour $u$ from $v$:
+
+$$
+\boxed{d(u)\leftarrow d(v)+1}
+$$
+
+where $v$ is the current vertex and $u$ is an undiscovered neighbour. Each edge contributes one unit of distance.
+
+Example: $d(B)=d(C)=0+1=1$, and $d(D)=d(E)=d(F)=d(G)=1+1=2$. Therefore $v\in L_k$ if and only if its final distance is $k$. BFS discovers vertices in non-decreasing distance order. The first discovery is a shortest path in an unweighted graph.
+
+### From mathematics to Java
+
+The existing Java lab uses a distance array instead of a separate visited set. A value of -1 represents infinity, and a non-negative distance means discovered. The array and queue operations correspond directly to the mathematics.
+
+| Mathematics | Java |
+| --- | --- |
+| Initialise all distances to infinity | `Arrays.fill(dist, -1)` |
+| Mark the source and enqueue it | `dist[s] = 0; queue.add(s);` |
+| $Q\ne []$ | `!queue.isEmpty()` |
+| Dequeue the current vertex | `queue.poll()` |
+| Iterate over $N(v)$ | `for (int v : graph.get(u))` (the lab calls the current vertex u) |
+| Test undiscovered neighbour | `dist[v] == -1` |
+| Mark and assign distance | `dist[v] = dist[u] + 1` |
+| Enqueue neighbour | `queue.add(v)` |
+
+The complete implementation below supports one source or several distinct sources.
 
 ```java
 static int[] distances(List<List<Integer>> graph, int... sources) {
@@ -83,23 +363,9 @@ static int[] distances(List<List<Integer>> graph, int... sources) {
 }
 ```
 
-It accepts several sources (`int... sources`); with one source it is plain BFS, and Level 4 uses more. Marking a vertex when it is **added** to the queue, not when it is taken out, is what keeps it from being added twice.
+With A through G mapped to indices 0 through 6, the tree adjacency lists are `[[1,2],[3,4],[5,6],[],[],[],[]]`. Calling `distances(graph, 0)` returns `[0,1,1,2,2,2,2]`.
 
-### Level 2: layers, and why DFS gets distances wrong
-
-The queue always holds the end of one ring followed by the start of the next. We can make the rings, called *layers*, explicit:
-
-$$
-L_0 = \lbrace s \rbrace, \qquad L_{k+1} = \lbrace v \notin L_0 \cup \dots \cup L_k : v \in N(u) \text{ for some } u \in L_k \rbrace
-$$
-
-where:
-
-- $L_k$ is the set of vertices exactly $k$ steps from $s$;
-- $N(u)$ is the set of neighbours of $u$;
-- the next layer is everything next to the current layer that has not appeared in any layer yet.
-
-Example: $L_0 = \lbrace 0 \rbrace$. Next to it are 1 and 3, so $L_1 = \lbrace 1, 3 \rbrace$. Next to those are 0, 2 and 4, and 0 is already used, so $L_2 = \lbrace 2, 4 \rbrace$. Next to those are only used stations, so $L_3 = \emptyset$ and the search stops.
+The same layers can also be constructed explicitly, without a single FIFO queue:
 
 ```java
 static List<List<Integer>> layers(List<List<Integer>> graph, int source) {
@@ -121,7 +387,21 @@ static List<List<Integer>> layers(List<List<Integer>> graph, int source) {
 }
 ```
 
-**Why not DFS?** DFS goes as deep as it can before turning back. From 0 it follows the first track to 1, then 2, then 3, then 4, so its search tree puts station 4 at depth 4. BFS finishes all of layer 1, which contains 3, before it looks at anything two steps away, so it reaches 4 through 3, at depth 2. The proof that this is always right is in "Why it works" below.
+### A graph with multiple routes
+
+A tree has a unique path from the root to each vertex, so it cannot by itself demonstrate why BFS finds a shorter path than DFS. Consider this undirected metro graph:
+
+```text
+  0 ──── 1
+  │      │
+  3 ──── 2
+  │
+  4
+```
+
+The tracks are 0–1, 1–2, 2–3, 0–3 and 3–4. The DFS discovery path to 4 can be $0\to1\to2\to3\to4$, which takes 4 edges. BFS instead reaches 4 through $0\to3\to4$, taking 2 edges. The distances from 0 are $[0,1,2,1,2]$.
+
+The following optional advanced sections retain the metro and other worked examples. All Java code is in [BreadthFirstSearchLab.java](BreadthFirstSearchLab.java); run `java BreadthFirstSearchLab.java` from this folder.
 
 ### Level 3: recovering the path
 
@@ -192,9 +472,9 @@ LeetCode 542, *01 Matrix* (Medium), is exactly this on a grid: the sources are a
 
 The queue version of Level 1 builds the same layers. A FIFO queue always holds some vertices at distance $k$ followed by some at distance $k + 1$, never anything else, so the whole of layer $k$ leaves the queue before any of layer $k + 1$.
 
-This proof needs **every edge to cost the same**. With weights, a path with more edges can be cheaper, and you need Dijkstra's algorithm (see [Shortest Path](../shortest-path/index.qmd)). Edges of weight 0 or 1 can still use a deque: weight-0 neighbours go to the front ("0-1 BFS").
+This proof counts edges (or applies to equal positive edge costs). With different non-negative weights, a path with more edges can be cheaper, and Dijkstra's algorithm is generally needed (see [Shortest Path](../shortest-path/index.qmd)). Edges of weight 0 or 1 can still use a deque: weight-0 neighbours go to the front ("0-1 BFS").
 
-**Costs.** Each vertex enters the queue once, and each adjacency list is scanned once, when its vertex leaves:
+**Costs.** During a full traversal each vertex enters the queue once, and each adjacency list is scanned once, when its vertex leaves. A single-source BFS scans only the reachable vertices and their adjacency lists (plus array initialisation, if used):
 
 $$
 T_{\text{BFS}} = \sum_{v} \big(1 + \deg(v)\big) = V + 2E \ \text{ (undirected)}, \qquad V + E \ \text{ (directed)}
@@ -398,19 +678,27 @@ static int numBusesToDestination(int[][] routes, int source, int target) {
 
 ## Mathematical Abstraction
 
-BFS computes the unweighted distance from the source, one layer at a time:
+Remember the general algorithm, not just the tree example:
 
 $$
-\delta(s, v) = \min \lbrace \lvert p \rvert : p \text{ is a path from } s \text{ to } v \rbrace, \qquad L_k = \lbrace v : \delta(s, v) = k \rbrace, \qquad \text{dist}(v) = \text{dist}(\text{parent}(v)) + 1
+\boxed{
+\begin{aligned}
+v&\leftarrow\operatorname{dequeue}(Q)\\
+&\text{for each }u\in N(v)\text{ with }u\notin S:\\
+&\quad S\leftarrow S\cup\{u\}\\
+&\quad d(u)\leftarrow d(v)+1\\
+&\quad Q\leftarrow Q+[u]
+\end{aligned}
+}
 $$
 
-where:
+where $Q$ is the FIFO queue, $v$ is the current vertex, $u$ is an undiscovered neighbour, $S$ is the shared discovery set, and $d$ stores the shortest distance in edges. Initialise $S=\{s\}$, $Q=[s]$ and $d(s)=0$, then repeat while the queue is non-empty.
 
-- $\lvert p \rvert$ is the number of edges on the path $p$, and $\delta(s, v) = \infty$ when there is no path;
-- $L_k$ is the $k$-th ring, which BFS empties completely before touching $L_{k+1}$;
-- the last part is the update rule, and it is correct because the parent is in the previous layer.
+Example: from B with queue $[B,C]$ and $d(B)=1$, dequeue B and discover D and E. Both receive distance $1+1=2$ and the queue becomes $[C,D,E]$. C still comes first, so the algorithm respects distance layers.
 
-Example: in the metro, $L_0 = \lbrace 0 \rbrace$, $L_1 = \lbrace 1, 3 \rbrace$ and $L_2 = \lbrace 2, 4 \rbrace$, so $\delta(0, 4) = 2$, along $0 \to 3 \to 4$, with $\text{dist}(4) = \text{dist}(3) + 1 = 1 + 1 = 2$. Grids (oranges), word graphs (ladders) and bus graphs (routes) are the same formula with different vertices and edges.
+For an adjacency-list graph, BFS takes $O(|V|+|E|)$ time and $O(|V|)$ auxiliary space. On a rooted tree with child references only, the visited set is unnecessary: the BFS queue uses $O(w)$ space for maximum level width $w$, whereas the recursive DFS stack uses $O(h+1)$ for height $h$ measured in edges. For this tree, the maximum width is 4 and height is 2, so BFS has at most four waiting vertices and DFS has at most three active calls.
+
+DFS explores deeper immediately; BFS defers neighbours to queue order; backtracking constructs and restores candidate solutions. For unweighted graphs, BFS is the distance-oriented traversal strategy.
 
 ## References
 
