@@ -1,41 +1,140 @@
 ---
-title: "DV01 and Key-Rate Duration — How Much Money Is at Risk?"
-description: "A deeper but child-friendly finance lesson with original numeric examples and risk assumptions."
+title: "DV01 and Key-Rate Risk — What One Basis Point Costs, and Where"
+description: "Turn duration into money for a one-basis-point move, then split that money across the points of the yield curve, one key at a time."
 ---
 
-## A real question to answer
+::: {.callout-note appearance="simple"}
+## In one line
+$DV01\approx P\,D_{\mathrm{mod}}\times0.0001$ turns duration into the money lost when yields rise by one basis point; **key-rate DV01s** split that money by curve point, and they add back up to the DV01. For Mia's 10,000,000 of Town Hall bonds: 1,859.41, of which 45.35 sits at 1 year and 1,814.06 at 2 years.
+:::
 
-**A portfolio manager says 'duration is 1.86'. Is that a large or a small dollar risk for a position worth 100 or 10 million?**
+## The story
 
-Duration is a percentage sensitivity. **DV01/PVBP** converts it into currency for a change of ONE basis point. Key-rate exposures ask which parts of the yield curve drive the risk.
+The Acorn Bond Fund holds **10,000,000** of Town Hall bonds (the bond pays 5 at year one and 105 at year two, and costs 100 at a 5% yield). At the fund's meeting, someone asks Mia: “How much money do we lose if yields rise a tiny bit?”
 
-## Build the exact relationship
+Leo has read the [duration chapter](duration.qmd). “Duration is 1.86. Is that a lot?”
+
+“1.86 is a **percentage**,” says Mia. “It tells me 1.86% per 1% move, for one bond or for a billion. The meeting wants **money**.” She picks the smallest move traders talk about, **one basis point**: one hundredth of one per cent, a single hair on a magnified ruler.
+
+![Scene 1. One basis point is one hair on the yield ruler. The same duration costs 0.0186 on one bond and 1,859.41 on Mia's fund.](images/08-dv01-and-key-rate-risk-one-hair.svg){fig-alt="A magnified yield ruler from 5.00 to 5.10 percent with ten gaps; one gap is one basis point, 0.01 percent or 0.0001. Left panel: one Town Hall bond priced 100 with duration 1.859 loses 0.0186 when the yield rises 1bp, to about 99.9814. Right panel: Mia's fund holds 10,000,000 of the same bond and loses 1,859.41. Leo asks whether one tiny hair really matters."}
+
+That money is the **DV01**: the *dollar value of one basis point*. Then Grandpa Ben, who traded bonds for forty years, asks the next question: “And **which** yields rise? The 2-year rate can move while the 10-year rate sits still. A yield curve is a row of piano keys, not one stiff stick.”
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Ten per cent off a sweet, ten per cent off a bike
+
+A shop gives **10% off** everything. On a sweet that costs 1 coin, you save 0.10 coin. On a bike that costs 300 coins, you save 30 coins. Same percentage, very different money.
+
+Duration is the percentage. DV01 is the money: the same 1.859 saves (or costs) 0.0186 on one bond and 1,859.41 on Mia's fund. And because the yield curve is a keyboard, Mia can also ask which key makes the bond's sound.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — turn duration into money
 
 $$
-DV01\approx P\,D_{\mathrm{mod}}\,10^{-4}
+DV01\approx P\,D_{\mathrm{mod}}\times10^{-4}
+$$ {#eq-dv01}
+
+**What the symbols mean:** $DV01$ is the approximate money lost, written as a positive number, when the yield rises by one basis point (often also called **PVBP**, the price value of a basis point); $P$ is the current market value; $D_{\mathrm{mod}}$ is modified duration; $10^{-4}=0.0001$ is one basis point in decimal yield.
+
+**Put in the numbers:** for one bond, $P=100$ and $D_{\mathrm{mod}}=1.85941$, so $DV01\approx100\times1.85941\times0.0001=$ **0.018594**. For 10,000,000 of market value with the same duration, $DV01\approx10{,}000{,}000\times1.85941\times0.0001=$ **1,859.41** per basis point. A 10bp rise would cost about ten times that, 18,594.
+
+### Step 2 — or measure it by repricing
+
+A risk system usually measures DV01 directly: price the bond with the yield one basis point lower and one basis point higher, and take half the difference.
+
 $$
+DV01\approx\frac{P(y-0.0001)-P(y+0.0001)}{2}
+$$ {#eq-dv01-bumped}
 
-**What every symbol means:** DV01 is approximate positive monetary loss for a one-basis-point upward yield move (often named PVBP); P is current market value; D_mod is modified duration; 10^−4 is 0.0001, equal to one basis point in decimal yield.
+**What the symbols mean:** $P(y\pm0.0001)$ is the full price recomputed at a yield one basis point lower or higher; dividing by 2 turns the 2bp distance between them into the change for one basis point; using both sides cancels most of the curve's bend.
 
-**Substitute numbers and calculate:** For price P=100 and D_mod=1.85941, DV01≈100×1.85941×0.0001=0.018594. For 10 million of market value with the same duration, DV01≈10,000,000×1.85941×0.0001=1,859.41 currency units per bp.
+**Put in the numbers:** $P(0.0499)=100.018597$ and $P(0.0501)=99.981409$, so $DV01\approx(100.018597-99.981409)\div2=$ **0.018594**, the same as Step 1. A one-sided bump, $100-99.981409=0.018591$, is slightly smaller because of [convexity](07-convexity.qmd).
 
-## Why the financial reasoning works
+### Step 3 — press one key at a time: key-rate DV01
 
-If the entire curve moves together, an overall duration gives a compact risk number. But a long-dated bond can respond differently when only the 2-year point or the 10-year point moves. For **key-rate duration**, shock one chosen curve node, rebuild/interpolate the curve and reprice, while holding the chosen spread convention consistent.
+Now let each point of the Town Hall curve move on its own. To compare with Steps 1 and 2, Mia uses a **flat** curve here: every spot rate is 5%, so the price is still 100. Lifting one curve point $k$ by one basis point, and leaving the others alone, changes the price by
 
-## A tiny calculation, not a large framework
+$$
+\mathrm{KRDV01}_k\approx-\frac{\partial P}{\partial s_k}\times10^{-4}
+\qquad\text{with}\qquad
+-\frac{\partial P}{\partial s_k}=\frac{t_k\,CF_k}{(1+s_k)^{t_k+1}}
+$$ {#eq-key-rate}
+
+**What the symbols mean:** $\mathrm{KRDV01}_k$ is the **key-rate DV01** of curve point $k$, the money lost when only that point rises by 1bp; $s_k$ is the spot rate at that point; $\partial P/\partial s_k$ is how fast the price changes when only $s_k$ moves; the right-hand formula applies when a coin $CF_k$ is paid exactly at that point's maturity $t_k$, which is true for the Town Hall bond.
+
+**Put in the numbers** (per 100 of bond, then for the 10,000,000 fund, which holds 100,000 bonds):
+
+| Key | Coin under it | $t_k\,CF_k/(1+s_k)^{t_k+1}$ | KRDV01 per 100 | KRDV01 for the fund |
+|---|---|---|---:|---:|
+| 1 year | 5 | $1\times5\div1.05^2=4.5351$ | 0.000454 | 45.35 |
+| 2 years | 105 | $2\times105\div1.05^3=181.4059$ | 0.018141 | 1,814.06 |
+| 3, 5, 10 years | none | 0 | 0 | 0 |
+| **all keys** | | 185.9410 | **0.018594** | **1,859.41** |
+
+![Scene 2. Grandpa Ben presses one curve key at a time. Only the 1-year and 2-year keys have Town Hall coins under them, and their pieces add up to the DV01.](images/08-dv01-and-key-rate-risk-curve-keys.svg){fig-alt="The Town Hall curve, flat at 5 percent, drawn as piano keys at 1, 2, 3, 5 and 10 years. The 2-year key is pressed and lifts only that point by one basis point. The bond's coins sit under the 1-year key (5) and the 2-year key (105). For a 10 million fund the key-rate DV01s are 45.35, 1,814.06, 0, 0 and 0, which add up to 1,859.41, the fund's DV01."}
+
+Almost all the risk, 97.6%, sits at the 2-year key, where the big coin lives. If the 10-year rate jumped while the 2-year rate stayed still, the fund would not notice.
+
+### Step 4 — key-rate duration: the same pieces as percentages
+
+$$
+\mathrm{KRD}_k=\frac{\mathrm{KRDV01}_k}{P\times10^{-4}}
+$$ {#eq-krd}
+
+**What the symbols mean:** $\mathrm{KRD}_k$ is the **key-rate duration** of point $k$, the percentage price change per 1% move of that point alone; dividing by $P\times10^{-4}$ undoes the scaling of @eq-dv01.
+
+**Put in the numbers:** $\mathrm{KRD}_{1y}=0.000454\div0.01=0.0454$ and $\mathrm{KRD}_{2y}=0.018141\div0.01=1.8141$. Together $0.0454+1.8141=$ **1.8594**, the modified duration again.
+
+## Check it with the lab
 
 ~~~python
 from finance_lab import bond_cashflows,dv01
 print(round(dv01(bond_cashflows(),.05),6)) # 0.018594
 ~~~
 
-The examples are checked, where applicable, in the [small finance calculation lab](../examples/index.qmd).
+`dv01` computes @eq-dv01 for the Town Hall bond's coins `[5, 105]` at the decimal yield `.05`. The examples are checked in the [small finance calculation lab](../examples/index.qmd).
 
-## When this answer is no longer enough
+**Go deeper:** [Formula Story 06 — Key-Rate Tents](formula-stories/06-key-rate-tents.qmd) shows what happens when a coin falls *between* two keys: the bump is shaped like a tent, and the coin's risk is shared between its neighbours.
 
-A key-rate bucket is defined by the bump shape and curve construction method, not only a maturity label. Two systems can report different key-rate durations unless bump size, interpolation, instruments and spread treatment match. For callable bonds reprice projected cash flows as well.
+## Why the keys add up to the whole
 
-**Textbook basis:** Fabozzi Handbook 8e Ch. 7 (PVBP, duration), later risk/attribution chapters; Luenberger 2e §§3.5, 4.8.. The calculations and child-friendly explanations are original.
+A parallel 1bp rise is the same as pressing **every** key by 1bp at once. For small moves, the price change from several small pushes is the sum of the changes from each push (the total differential):
 
-[← Fixed Income](index.qmd) · [Finance home](../index.qmd)
+$$
+\Delta P\approx\sum_{k}\frac{\partial P}{\partial s_k}\,\Delta s_k
+$$ {#eq-sum-of-keys}
+
+**What the symbols mean:** $\Delta P$ is the price change; $\Delta s_k$ is how far curve point $k$ moves; $\partial P/\partial s_k$ is that point's sensitivity from @eq-key-rate; the sum runs over all keys.
+
+**Put in the numbers:** with every $\Delta s_k=0.0001$: $\Delta P\approx-4.5351\times0.0001-181.4059\times0.0001=-0.0185941$, which is the DV01 of Step 1 with a minus sign. On a flat curve, moving every spot rate by 1bp is exactly moving the single yield by 1bp, so the pieces add up **exactly** (to first order) to the DV01.
+
+This is why key-rate bumps are designed so that, added together, they make a parallel shift: then the buckets are a true breakdown of one risk number, not five unrelated numbers. Each bump is a *choice* (its shape, its size, how the curve is rebuilt between keys), and the breakdown is only as meaningful as that choice.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Quoting duration when the question is money | 1.86 sounds equally small for 100 and for 10,000,000 | Multiply by market value and 0.0001: @eq-dv01 |
+| Writing one basis point as 0.01 | DV01 comes out 100 times too big: 1.86 per 100 instead of 0.0186 | 1bp is 0.0001 in decimal yield |
+| Mixing a yield DV01 with a curve DV01 | On the real Town Hall curve (4%, 5%, price 100.0458) the key-rate pieces are 0.000462 and 0.018141, total 0.018603, not 0.018594 | Say which rate is bumped: the bond's own yield, or each spot rate |
+| Comparing key-rate numbers from two systems | Different bump shapes, sizes and interpolation give different buckets | Match the bump definition before comparing |
+
+**When this answer is no longer enough.** A key-rate bucket is defined by the bump shape and the curve-construction method, not only by a maturity label. For key-rate duration, shock one chosen curve node, rebuild or interpolate the curve, and reprice, while holding the chosen spread convention constant. Two systems can report different key-rate durations unless bump size, interpolation, instruments and spread treatment match. DV01 is a first-order number: for big moves add [convexity](07-convexity.qmd), and for callable bonds reprice the projected cash flows as well.
+
+## Memory card
+
+- $DV01\approx P\,D_{\mathrm{mod}}\times0.0001$: 0.0186 per 100, 1,859.41 per 10,000,000.
+- Measure it by repricing: $\big(P(y-1\text{bp})-P(y+1\text{bp})\big)/2$.
+- Key-rate DV01: lift one curve point, reprice. Town Hall bond: 45.35 at 1 year, 1,814.06 at 2 years.
+- Keys designed to add up to a parallel shift ⇒ key-rate DV01s add up to the DV01.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Ch. 7 (PVBP and duration) and later risk and attribution chapters; Luenberger, *Investment Science*, 2nd ed., §§3.5, 4.8. The calculations and child-friendly explanations are original.
+- Thomas S. Y. Ho, “Key Rate Durations: Measures of Interest Rate Risks,” *The Journal of Fixed Income* 2(2), 1992, which introduced key-rate durations.
+
+[← Convexity](07-convexity.qmd) · [Fixed Income](index.qmd) · [Next: Immunisation →](09-immunization-and-liability-matching.qmd)

@@ -1,41 +1,139 @@
 ---
-title: "Convexity — Why a Straight-Line Duration Estimate Is Not Enough"
-description: "A deeper but child-friendly finance lesson with original numeric examples and risk assumptions."
+title: "Convexity — The Road Bends, the Ruler Doesn't"
+description: "Why the Town Hall bond's real price falls less than duration's straight-line estimate, and how the convexity term ½·C·(Δy)² measures the bend."
 ---
 
-## A real question to answer
+::: {.callout-note appearance="simple"}
+## In one line
+$\Delta P/P\approx-D_{\mathrm{mod}}\,\Delta y+\tfrac12\,C\,(\Delta y)^2$: duration is the straight ruler laid on the price curve, and convexity $C=\frac1P\frac{d^2P}{dy^2}$ measures how the curve bends away from it. For the Town Hall bond a 1% rise costs 1.833%, not the 1.859% the ruler says.
+:::
 
-**Duration predicts the price fall for a small rate rise. Why does the actual price sometimes fall less than that linear prediction?**
+## The story
 
-The price-yield graph of an option-free bond is curved, not straight. Duration is its tangent at the current yield; convexity adds the curvature correction.
+In the [duration chapter](duration.qmd) Mia laid a straight ruler on the Town Hall bond's price curve at a 5% yield. The ruler's slope gave **modified duration 1.85941**, and for a small move of 0.1% the ruler was almost perfect.
 
-## Build the exact relationship
+Leo borrows the ruler and tries a bigger move. “If the yield jumps a whole 1%, to 6%, the ruler says the price drops 1.859, from 100 to **98.14**.”
+
+Mia reprices the bond exactly, coin by coin: $5\div1.06+105\div1.06^2=$ **98.1666**. The real price is *higher* than the ruler said. She tries 2% and 4% rises too, and every time the real price sits **above** the ruler, by more and more.
+
+Grandpa Ben, who traded bonds for forty years, nods. “The price road bends upwards. A straight ruler can't bend, so for big moves it is too gloomy.”
+
+![Scene 1. The ruler is duration's straight-line estimate. The real price stays above it, and the gap grows about four times when the move doubles.](images/07-convexity-ruler-gap.svg){fig-alt="Price of the Town Hall bond as the yield rises from 5 to 9 percent, on zoomed axes. A straight ruler touches the curve at 5 percent and price 100. Mia's table: a 1 percent rise gives ruler 98.141 and real 98.167, gap 0.026; 2 percent gives 96.281 and 96.384, gap 0.103; 4 percent gives 92.562 and 92.964, gap 0.401. Grandpa Ben says the road bends up and the ruler cannot."}
+
+The bend is called **convexity**. Look at Mia's gaps: 0.026, then 0.103, then 0.401. Each time the move doubles, the gap grows about **four** times. A gap that grows with the *square* of the move is exactly what a squared term, $(\Delta y)^2$, describes.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## The skate ramp
+
+Leo stands on his skateboard at the edge of a curved skate ramp, the U-shaped kind. Where he stands, the ramp is steep. If you guessed how far down he will be after rolling a little way, using only how steep it is *right there*, you would guess too low: the ramp **flattens out** as he rolls, so he drops less than the straight guess. Roll the other way, up the far side, and the ramp gets steeper, so he climbs more than the guess.
+
+A bond's price curve is shaped like that ramp. When yields rise, the price falls, but the fall flattens out. When yields fall, the price rises faster and faster. Duration is the steepness where you stand; convexity is how much the ramp curves.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — add a bend to the straight line
+
+A smooth curve near a point is, to a very good approximation, its height, plus slope × step, plus half the bend × step² (a Taylor expansion):
 
 $$
-\frac{\Delta P}{P}\approx-D_{\mathrm{mod}}\Delta y+\frac12 C(\Delta y)^2
+P(y+\Delta y)\approx P(y)+\frac{dP}{dy}\,\Delta y+\frac12\,\frac{d^2P}{dy^2}\,(\Delta y)^2
+$$ {#eq-taylor}
+
+**What the symbols mean:** $P(y)$ is today's price at yield $y$; $\Delta y$ is the yield change as a decimal; $dP/dy$ is the slope (the ruler); $d^2P/dy^2$ is the **second derivative**, how fast the slope itself changes (the bend).
+
+**Put in the numbers:** for the Town Hall bond at $y=0.05$: $P=100$, $dP/dy=-185.941$ (from the duration chapter) and $d^2P/dy^2=526.941$ (Step 2). For $\Delta y=0.01$: $100-1.85941+\tfrac12\times526.941\times0.0001=100-1.85941+0.02635=$ **98.16694**. The exact price is 98.16661, so the bend fixes almost the whole gap.
+
+### Step 2 — convexity: the bend, per unit of price
+
 $$
+C=\frac{1}{P}\frac{d^2P}{dy^2}=\frac{1}{P}\sum_{i=1}^{m}\frac{t_i\,(t_i+1)\,CF_i}{(1+y)^{t_i+2}}
+$$ {#eq-convexity}
 
-**What every symbol means:** ΔP/P is proportional price change, D_mod is modified duration in years, Δy is yield change in decimal form, and C is convexity (the second yield derivative divided by initial price), for the stated annual-compounding model.
+**What the symbols mean:** $C$ is **convexity**, in years² under this annual-compounding convention; $P$ is the price; $CF_i$ is the cash flow paid after $t_i$ years; differentiating $CF_i(1+y)^{-t_i}$ twice brings down $t_i$ and then $t_i+1$, and adds 2 to the exponent.
 
-**Substitute numbers and calculate:** For our two-year 5%-coupon bond at yield 5%, D_mod≈1.85941 and C≈5.26941. If yield rises by 1%=0.01, duration-only says −1.85941%. The positive curvature correction adds 0.5×5.26941×0.01²=0.02635 percentage points; predicted change ≈−1.83306%. Exact repricing from 100 at 5% to 98.1666 at 6% gives about −1.83339%.
+**Put in the numbers:** for the coin 5 at $t=1$: $1\times2\times5\div1.05^3=8.6384$. For the coin 105 at $t=2$: $2\times3\times105\div1.05^4=518.3026$. Sum $526.941$, divided by the price 100: $C\approx$ **5.26941**. The far coin supplies nearly all of the bend, just as it supplied nearly all of the duration.
 
-## Why the financial reasoning works
+### Step 3 — the percentage version, for a 1% rise
 
-The positive second derivative of an ordinary fixed-cash-flow bond's price causes the increase in price from an equal yield fall to exceed the loss from a rise of the same magnitude, for small symmetric changes. The quadratic approximation captures this asymmetry.
+Divide @eq-taylor by $P$ and use $D_{\mathrm{mod}}=-\frac1P\frac{dP}{dy}$:
 
-## A tiny calculation, not a large framework
+$$
+\frac{\Delta P}{P}\approx-D_{\mathrm{mod}}\,\Delta y+\frac12\,C\,(\Delta y)^2
+$$ {#eq-duration-convexity}
+
+**What the symbols mean:** $\Delta P/P$ is the proportional price change; $D_{\mathrm{mod}}$ is modified duration in years; $\Delta y$ is the yield change in decimal form; $C$ is convexity from @eq-convexity, for the stated annual-compounding model.
+
+**Put in the numbers:** for the Town Hall bond at 5%, $D_{\mathrm{mod}}\approx1.85941$ and $C\approx5.26941$. If the yield rises by $1\%=0.01$, duration alone says **−1.85941%**. The positive curvature correction adds $0.5\times5.26941\times0.01^2=0.02635$ percentage points, so the prediction is **≈ −1.83306%**. Exact repricing from 100 at 5% to **98.1666** at 6% gives about **−1.83339%**. The leftover 0.00033 comes from even higher bends that the formula leaves out.
+
+### Step 4 — the same bend helps when rates fall
+
+The bend term $\tfrac12C(\Delta y)^2$ is **positive whichever way** $\Delta y$ goes, because a square is never negative. So convexity softens losses and boosts gains. Grandpa Ben turns this into a game.
+
+![Scene 2. Grandpa Ben's coin-flip game. A 1% fall gains 1.886, a 1% rise loses only 1.833. Duration alone guessed 1.859 both ways.](images/07-convexity-gain-vs-loss.svg){fig-alt="Leo flips a coin. Heads: the yield falls from 5 to 4 percent and the price rises from 100 to 101.886, gain 1.886. Tails: the yield rises from 5 to 6 percent and the price falls to 98.167, loss 1.833. A zoomed bar chart starting at 1.80 compares gain 1.886, duration's guess 1.859 and loss 1.833. Convexity adds about 0.026 per 100 both ways."}
+
+**Put in the numbers** for $\Delta y=-0.01$: duration gives $-1.85941\times(-0.01)=+1.85941\%$, the bend adds the same $0.02635\%$, total **+1.88576%**; exact repricing at 4% gives $5\div1.04+105\div1.04^2=101.8861$, or **+1.88609%**. Gain 1.886 beats loss 1.833 for the same-sized move.
+
+### Step 5 — measure the bend by bumping
+
+A risk system rarely differentiates. It prices the bond three times, at $y-h$, $y$ and $y+h$, and compares:
+
+$$
+C\approx\frac{P(y-h)+P(y+h)-2P(y)}{P(y)\,h^2}
+$$ {#eq-bumped-convexity}
+
+**What the symbols mean:** $h$ is the bump size in decimal yield; $P(y\pm h)$ are the repriced values; the numerator is how much the two bumped prices together sit above twice the starting price, which is zero for a straight line.
+
+**Put in the numbers:** with $h=0.01$: $(101.8861+98.1666-200)\div(100\times0.0001)=0.0527\div0.01=$ **5.270**. With $h=0.0001$ (one basis point) it gives 5.2694, matching @eq-convexity. For callable bonds and mortgages this bumped number, called **effective convexity**, is the only honest one, because their cash flows change when rates move.
+
+## Check it with the lab
 
 ~~~python
 from finance_lab import convexity, bond_cashflows
 print(round(convexity(bond_cashflows(),.05),4)) # 5.2694
 ~~~
 
-The examples are checked, where applicable, in the [small finance calculation lab](../examples/index.qmd).
+`convexity` computes @eq-convexity for the Town Hall bond's coins `[5, 105]` at the decimal yield `.05`. The examples are checked in the [small finance calculation lab](../examples/index.qmd).
 
-## When this answer is no longer enough
+**Go deeper:** [Formula Story 05 — Bump and Reprice](formula-stories/05-bump-and-reprice.qmd) shows how a risk system bumps whole curves up and down to measure duration and convexity together.
 
-Callable bonds and mortgages may exhibit **negative effective convexity** because their promised or expected cash flows can change when rates move. The positive-convexity conclusion applies to fixed positive cash flows, not every fixed-income product.
+## Why the road bends upwards
 
-**Textbook basis:** Fabozzi, Handbook 8e Ch. 7 (convexity); Luenberger, Investment Science 2e §3.7.. The calculations and child-friendly explanations are original.
+Each coin's value today is $CF(1+y)^{-t}$. Its second derivative,
 
-[← Fixed Income](index.qmd) · [Finance home](../index.qmd)
+$$
+\frac{d^2}{dy^2}\Big[CF\,(1+y)^{-t}\Big]=\frac{t\,(t+1)\,CF}{(1+y)^{t+2}}>0
+$$ {#eq-why-convex}
+
+**What the symbols mean:** $CF$ is a positive coin paid after $t$ years; the right side is positive because every piece of it is positive, so every coin's value curve bends upwards; a bond with only positive fixed coins is a sum of such curves, so it bends upwards too.
+
+**Put in the numbers:** for the 105 coin at 5% the bend is $2\times3\times105\div1.05^4=518.30$, positive. You can see the bend in the slope: at 5% the price falls by 185.94 per unit of yield, but at 6% it falls by only $5\div1.06^2+210\div1.06^3=180.77$. As yields rise, the price is already smaller, so each further step shrinks a smaller amount; the hill gets gentler, and the price falls less than the ruler.
+
+This upward bend is what makes the gain from an equal yield fall exceed the loss from an equal rise, for ordinary fixed-cash-flow bonds. The quadratic term in @eq-duration-convexity captures exactly that asymmetry.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Using duration alone for a big move | A 4% rise: the ruler says 92.562, the real price is 92.964, off by 0.40 | Add $\tfrac12C(\Delta y)^2$, or reprice exactly |
+| Forgetting the ½ | The correction doubles: 0.0527 instead of 0.0263 | $\tfrac12\,C\,(\Delta y)^2$, as in @eq-duration-convexity |
+| Writing $\Delta y=1$ for 1% | $(\Delta y)^2=1$ makes the correction 263% | $\Delta y=0.01$, so $(\Delta y)^2=0.0001$ |
+| Comparing convexity numbers across systems | Some quote $C/100$, or $C/2$, or money convexity $P\times C$ | Check the scaling and the compounding convention before comparing |
+
+**When this answer is no longer enough.** Callable bonds and mortgages may show **negative effective convexity**: when rates fall the borrower repays early, so the price stops rising (see [callable bonds, MBS and OAS](11-callable-mbs-and-oas.qmd)). The positive-convexity result holds for fixed positive cash flows, not for every fixed-income product. Convexity is also not free: investors know a more convex bond wins more than it loses, so they accept a lower yield for it. And @eq-duration-convexity still assumes one yield moving in parallel for every coin.
+
+## Memory card
+
+- $\Delta P/P\approx-D_{\mathrm{mod}}\Delta y+\tfrac12C(\Delta y)^2$: the ruler plus the bend.
+- Town Hall bond at 5%: $C=5.26941$; for ±1% the bend adds 0.02635% either way.
+- A 1% rise: −1.833% (not −1.859%); a 1% fall: +1.886%. Win more than you lose.
+- Double the move, four times the bend. Callables can bend the wrong way.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Ch. 7 (convexity and the price–yield relationship); Luenberger, *Investment Science*, 2nd ed., §3.7 (convexity). The calculations and child-friendly explanations are original.
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: duration and convexity).
+
+[← Duration](duration.qmd) · [Fixed Income](index.qmd) · [Next: DV01 and Key-Rate Risk →](08-dv01-and-key-rate-risk.qmd)

@@ -1,45 +1,122 @@
 ---
 title: "Clean Price, Dirty Price, and Accrued Interest"
-description: "An original source-grounded fixed-income lesson explained with small arithmetic and precise financial assumptions."
+description: "Why the cash paid for a bond is more than the price on the screen: the seller's share of the next coupon, counted by days."
 ---
 
-## Begin with the question
+::: {.callout-note appearance="simple"}
+## In one line
+The cash a buyer pays is the **dirty price** $P_{\text{dirty}}=P_{\text{clean}}+AI$, where the accrued interest $AI=C\times d/D$ is the seller's share of the next coupon, counted by days. Screens quote the clean price, so a bond does not seem to crash every coupon day.
+:::
 
-**The screen shows a bond at 101.20. Why might the settlement invoice say 102.70 instead?**
+## The story
 
-The new bondholder normally receives the whole next coupon, although the previous holder owned the bond for part of the coupon period. Accrued interest makes the settlement fair under the market convention.
+Grandpa Ben owns a **Town Hall bond**: face 100, a coupon of 5 paid every 1 March, a little under two years left. On 19 June he sells it to Mia's Acorn Bond Fund. The price screen says **101.20**, but the invoice Mia signs says **102.70**.
 
-## One mathematical relationship
+Leo spots the difference at once. “That's 1.50 more than the screen! Is it a fee?”
+
+“No,” says Ben. “Town Hall pays the whole coupon of 5 next March to whoever owns the bond *on that day*, and that will be Mia. But I owned it from 1 March to 19 June. Those days are mine, so Mia pays me my slice now and gets it back from Town Hall in March.”
+
+![Scene 1. The next coupon is a pizza cut by days: Ben held the bond 108 of 360 days, so his slice is 1.50 and Mia pays 101.20 + 1.50 = 102.70.](images/03-clean-dirty-and-accrued-coupon-pizza.svg){fig-alt="A coupon pizza worth 5 cut into Ben's slice of 108 of 360 days, 1.50, and Mia's slice of 252 days, 3.50. The invoice for 19 June reads clean price 101.20 plus accrued interest 1.50 equals dirty price 102.70. A timeline runs from the 1 March coupon through the 19 June sale to the next 1 March coupon of 5."}
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Sharing a pizza that arrives later
+
+Ben and Mia share one pizza that will be delivered next March. Whoever is holding the box on delivery day gets the whole pizza. Ben held the box for the first 108 of 360 days, so it is fair that he gets 108/360 of the pizza. Mia will receive the whole pizza, so she pays Ben for his slice **today**.
+
+The **clean price** is the price of the box. The **dirty price** is the box plus Ben's slice: the cash that actually changes hands.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — cut the coupon by days
 
 $$
-P_{\rm dirty}=P_{\rm clean}+AI
+AI=C\times\frac{d}{D}
+$$ {#eq-accrued}
+
+**What the symbols mean:**
+
+- $AI$ is the accrued interest: the seller's share of the next coupon, per 100 of face value;
+- $C$ is the coupon paid at the end of the period (5 for the Town Hall bond);
+- $d$ is the number of days from the last coupon date to the settlement date (the day cash and bond change hands);
+- $D$ is the number of days in the whole coupon period.
+
+How you count $d$ and $D$ is the bond's **day-count convention**, written in its terms. Suppose this IOU counts **30/360**: every month has 30 days and a year has 360.
+
+**Put in the numbers:** from 1 March to 19 June is 3 months and 18 days, so $d=3\times30+18=108$ and $D=360$. Then $AI=5\times108/360=$ **1.50**, and Mia's slice is $5\times252/360=3.50$. The slices add back to the coupon: $1.50+3.50=5$. A bond paying 4 every half-year, sold exactly halfway through the half-year, has $AI=4\times\tfrac12=2$.
+
+### Step 2 — add the slice to the screen price
+
 $$
+P_{\text{dirty}}=P_{\text{clean}}+AI
+$$ {#eq-dirty}
 
-**What every symbol means:** P_dirty is the full invoice/settlement price, P_clean is the quoted price excluding accrued interest, and AI is accrued interest for the elapsed part of the coupon period.
+**What the symbols mean:** $P_{\text{dirty}}$ is the full price, the cash paid at settlement (also called the invoice or full price); $P_{\text{clean}}$ is the quoted price on the screen, which leaves accrued interest out; $AI$ is the accrued interest from @eq-accrued. All three are per 100 of face value.
 
-**Put actual numbers into the formula:** Clean price 101.20 plus AI 1.50 equals a dirty settlement price of 102.70 per 100 face. The extra 1.50 is accrued coupon entitlement, not a mysterious trading fee.
+**Put in the numbers:** $P_{\text{dirty}}=101.20+1.50=$ **102.70** per 100 of face. If the fund buys 1,000,000 of face value, it pays $102.70\times10{,}000=1{,}027{,}000$. The extra 1.50 per 100 is Ben's coupon entitlement, not a trading fee.
 
-## The reasoning, not just the answer
+### Step 3 — the pricing formula gives the dirty price
 
-Imagine a coupon of 4 per half-year and assume exactly half the accrual period has elapsed under the chosen day-count rule. In a simplified proportional calculation, accrued interest is 4×1/2=2. The actual bond contract determines whether the year uses Actual/Actual, Actual/360, 30/360 or another convention.
+When you shrink a bond's future coins back to the settlement date, as in [bond pricing](bond-pricing.qmd), you get the cash value of **everything** still to be paid, including the whole next coupon. That is the dirty price:
 
-**Why the method works:** Before a coupon date, the buyer will receive the full next coupon even though part was economically earned during the seller's holding period. Quoting the clean price strips out most of the mechanical accumulation, making market prices easier to compare.
+$$
+P_{\text{dirty}}=\sum_{i}\frac{CF_i}{(1+y)^{t_i}}
+$$ {#eq-dirty-from-yield}
 
-## Check it with a tiny programme
+**What the symbols mean:** $CF_i$ are the coins still to come; $t_i$ is the time from the settlement date to payment $i$, in years, now usually a fraction; $y$ is the yield. The clean price is then $P_{\text{dirty}}-AI$.
 
-Save this inside the Finance lab directory, alongside the [single-file Python library](../examples/finance_lab.py):
+**Put in the numbers:** six months after a coupon, with the yield at 5%, the Town Hall bond's coins are 0.5 and 1.5 years away: $5/1.05^{0.5}+105/1.05^{1.5}=4.8795+97.5900=102.4695$. The accrued interest is $5\times\tfrac12=2.50$, so the clean price is $102.4695-2.50=99.9695$. Scene 2 follows these three prices through two whole years.
 
-~~~python
+![Scene 2. With the yield held at 5%, the dirty price climbs from 100 to 105 and drops back on each coupon day; the clean price stays near 100.](images/03-clean-dirty-and-accrued-saw-tooth.svg){fig-alt="A chart over two years with the price axis starting at 99. The dirty price climbs from 100 to 105 during each year and drops back to 100 on the coupon day. The shaded gap, accrued interest, grows from 0 to 5. The clean price stays near 100. At 6 months the dirty price is 102.47, the clean price 99.97 and the accrued interest 2.50."}
+
+### Step 4 — the ex-coupon window: a negative slice
+
+Some markets close the register a few days before the coupon (for UK government bonds, seven business days before). A buyer who settles inside this **ex-coupon window** will *not* receive the coupon; the seller keeps it. So the slice is turned round: the seller pays the buyer for the days still to run, and the accrued interest is negative, $AI=-C\times(D-d)/D$. Five days before the Town Hall coupon that would be $-5\times5/360=-0.0694$, so the buyer pays 0.0694 **less** than the clean price.
+
+## Check it with the lab
+
+Save this inside the Finance lab directory, alongside the tested [single-file Python library](../examples/finance_lab.py), and run it with Python 3:
+
+```python
 from finance_lab import dirty_price
 print(dirty_price(101.2,1.5)) # 102.7
-~~~
+```
 
-Run it with Python 3. The example computes exactly the values in the calculation above, instead of introducing an unrelated finance application.
+## Why markets quote the clean price
 
-## When the shortcut stops working
+The dirty price **must** drop on coupon day, because 5 coins leave the bond as cash (Scene 2, note ①). If screens showed dirty prices, every bond would seem to crash once a year, and two bonds with different coupon dates could not be compared on the same day. Accrued interest grows in a straight line, exactly the saw-tooth's climb, so subtracting it leaves the clean price, which moves mainly when **yields** move.
 
-Clean and dirty prices must be labelled correctly in software. Day counts, settlement dates, business-day calendars, ex-coupon treatment and rounding change the actual accrued-interest calculation; it is unsafe to hardcode 365 everywhere.
+It is not perfectly flat. Accrual is a straight line while discounting compounds, so even at a steady 5% yield the clean price dips to 99.97 halfway through the year. That 0.03 wobble is a known feature of the convention, not a market move.
 
-**Textbook basis:** Fabozzi, Handbook 8e Chs. 1 and 6 plus security-specific conventions. These are independent educational examples rather than reproductions of the books.
+The split is also fair. Ben's slice covers exactly the days he carried the bond, and Mia's covers the rest, so each owner earns interest only for the days they held it.
 
-[← Fixed Income overview](index.qmd) · [Finance learning map](../index.qmd)
+**Go deeper:** [Formula Story 11 — Fund Exposure and Look-Through](formula-stories/11-fund-exposure-and-look-through.qmd) follows accrued interest into a fund's holdings, including the negative accrued interest of the ex-coupon window.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Treating accrued interest as a fee | It is the seller's coupon share; Mia gets it back in March | Explain the invoice as clean price plus accrued |
+| Mixing clean and dirty prices in software | Prices or yields are off by the accrued, 1.50 here | Label every price field; discounting (@eq-dirty-from-yield) gives dirty |
+| Hard-coding 365 days | Actual/Actual counts 110 of 365 days, giving 1.5068, not 1.50: 685 on 10 million of face | Use the bond's own day count, calendar and settlement date |
+| Counting days to the trade date | Interest accrues to the **settlement** date, one or more business days later | Count $d$ to settlement |
+| Ignoring the ex-coupon window | The buyer pays accrued for a coupon they will never get | Check the market's ex-coupon rule; accrued turns negative |
+
+**Limits of the model.** @eq-accrued is a straight-line rule, and the details belong to each bond's terms: the day count (Actual/Actual for many government bonds, 30/360 for many corporate bonds, Actual/360 for money-market instruments), business-day adjustments, ex-coupon periods, irregular first or last coupons, and rounding. The 30/360 count on this page is illustrative.
+
+## Memory card
+
+- Cash paid = clean price + accrued interest: $101.20+1.50=102.70$.
+- $AI=C\times d/D$: the seller's slice of the next coupon, counted by days ($5\times108/360=1.50$).
+- Discounting the coins gives the dirty price; subtract $AI$ to get the clean quote.
+- The dirty price saw-tooths up to each coupon and drops; the clean price stays calm.
+- Inside an ex-coupon window, accrued interest is negative.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Chapters 1 and 6 (bond features, full and clean prices, accrued interest), plus each security's own terms. Luenberger, *Investment Science*, 2nd ed., Chapter 3 (fixed-income securities). The story and numbers on this page are original.
+- UK Debt Management Office, published gilt market conventions (ex-dividend period, day count and accrued interest).
+
+[← Coupon, Current Yield and YTM](02-yield-and-total-return.qmd) · [Fixed Income](index.qmd) · [Next: Spot Rates and Discount Factors →](04-spot-rates-and-discount-factors.qmd)

@@ -1,45 +1,118 @@
 ---
 title: "Spot Rates and Discount Factors — One Price per Payment Date"
-description: "An original source-grounded fixed-income lesson explained with small arithmetic and precise financial assumptions."
+description: "Give every future payment date its own price tag, then price the Town Hall bond coin by coin."
 ---
 
-## Begin with the question
+::: {.callout-note appearance="simple"}
+## In one line
+The discount factor $d_t=1/(1+s_t)^t$ is today's price of one coin paid at year $t$, and $s_t$ is that date's own **spot rate**. A bond is priced coin by coin, $P=\sum_t CF_t\,d_t$: the Town Hall bond is $5\times0.961538+105\times0.907029=100.0458$.
+:::
 
-**Should money arriving in one year and money arriving in two years really be discounted at the same interest rate?**
+## The story
 
-A spot (zero-coupon) curve supplies a separate price tag for money paid at each maturity. Discount factors make the tags easier to use.
+Every evening Mia values the Acorn Bond Fund. Until now she has shrunk both coins of the **Town Hall bond** (5 in year 1, 105 in year 2) at one yield of 5% and written down 100.00.
 
-## One mathematical relationship
+Today Leo reads the prices of Town Hall's *zero-coupon* IOUs: ones that pay a single 100 on one date and nothing before. The one-year IOU earns **4%** a year; the two-year IOU earns **5%** a year. “If Town Hall pays 4% for one year and 5% for two years,” Leo asks, “why do you shrink the year-1 coin at 5%?”
+
+Grandpa Ben laughs. “He's right. In the market every delivery date has its own price tag, like a shop that sells coins to be delivered later.”
+
+![Scene 1. One coin delivered in year 1 costs 0.9615 today, one in year 2 costs 0.9070, one in year 3 costs 0.8516: every date has its own price tag.](images/04-spot-rates-and-discount-factors-price-tag-shop.svg){fig-alt="A market stall, the Town Hall coin shop, sells coins delivered later. A coin paid in year 1 costs 0.9615 = 1 ÷ 1.04 at a 4% spot rate; in year 2 it costs 0.9070 = 1 ÷ 1.05² at 5%; in year 3 it costs 0.8516 = 1 ÷ 1.055³ at 5.5%. The tag rule is d(t) = 1 ÷ (1 + s(t))^t. Leo asks why the year-2 coin is cheaper and Grandpa Ben explains."}
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Birthday vouchers
+
+Gran gives Leo two vouchers: “1 coin on your next birthday” and “1 coin on the birthday after”. A friend offers to buy them now. The first voucher is worth nearly a whole coin. The second is worth **less**, because the friend's money must wait longer, and money that waits could have been growing in River Bank.
+
+Each voucher gets its own price, and the waiting time decides it. A bond is just a bundle of vouchers, so its price is the sum of the voucher prices.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — a price tag for each date
 
 $$
 d_t=\frac{1}{(1+s_t)^t}
+$$ {#eq-discount-factor}
+
+**What the symbols mean:**
+
+- $d_t$ is the **discount factor**: the price today of one coin paid at future year $t$;
+- $s_t$ is the **spot rate** (or zero rate) for that date: the yearly rate, compounded once a year, earned by money that waits exactly $t$ years with no payments in between;
+- $t$ counts years from today.
+
+**Put in the numbers:** on the Town Hall curve the one-year spot rate is 4%, so $d_1=1/1.04=0.961538$. The two-year spot rate is 5%, so $d_2=1/1.05^2=0.907029$. Extending the curve, the three-year spot rate of 5.5% gives $d_3=1/1.055^3=0.851614$. A coin in year two is worth less today than a coin in year one. A zero-coupon IOU paying 100 in year two costs $100\times0.907029=90.70$.
+
+### Step 2 — read the rate back from the tag
+
+A spot rate and a discount factor carry the same information. Turn @eq-discount-factor round:
+
 $$
+s_t=d_t^{-1/t}-1
+$$ {#eq-spot-from-df}
 
-**What every symbol means:** d_t is the price today of one unit paid at future year t; s_t is the annual-compounded spot rate for that maturity; t counts years.
+**What the symbols mean:** $d_t^{-1/t}$ is “one over the $t$-th root of $d_t$”, which undoes $t$ years of shrinking; subtracting 1 leaves the yearly rate $s_t$.
 
-**Put actual numbers into the formula:** If the one-year spot rate is 4%, d_1=1/1.04=0.961538. If the two-year spot rate is 5%, d_2=1/(1.05)^2=0.907029. Thus a future coin in year two is worth less today than one arriving in year one.
+**Put in the numbers:** $0.907029^{-1/2}-1=1.05-1=5\%$, and $0.851614^{-1/3}-1=5.5\%$. The [next chapter](05-curve-bootstrapping.qmd) uses this to turn bond prices into spot rates.
 
-## The reasoning, not just the answer
+### Step 3 — price the bond coin by coin
 
-Value our familiar bond with cash flows 5 and 105. Multiplying 5×0.961538≈4.80769 and 105×0.907029≈95.23810 gives 100.04579. The same bond was worth exactly 100 when both payments were discounted at 5%. This difference comes from the TERM STRUCTURE, not altered promises.
+$$
+P=\sum_{t=1}^{T}CF_t\,d_t
+$$ {#eq-price-spot}
 
-**Why the method works:** Discounting each cash flow at its own maturity's zero rate is simply adding today's prices for each separate future payment. A coupon bond YTM is one summarising rate that reproduces the total price; the underlying spot curve contains more information.
+**What the symbols mean:** $P$ is the bond's price today; $CF_t$ is the cash paid at year $t$; $d_t$ is that date's price tag; $T$ is the last year.
 
-## Check it with a tiny programme
+**Put in the numbers:** $P=5\times0.961538+105\times0.907029=4.80769+95.23810=$ **100.04579**. Shrinking both coins at one flat 5% gave exactly 100. The promises did not change; the difference comes from the **term structure**, the fact that different waiting times earn different rates.
 
-Save this inside the Finance lab directory, alongside the [single-file Python library](../examples/finance_lab.py):
+![Scene 2. Coin by coin the Town Hall bond is worth 100.0458; at one flat 5% it is worth 100.0000. The whole gap comes from the year-1 coin.](images/04-spot-rates-and-discount-factors-coin-by-coin.svg){fig-alt="Left panel, coin by coin: 5 × 0.9615 = 4.8077 and 105 × 0.9070 = 95.2381, price 100.0458. Right panel, one flat 5%: 5 ÷ 1.05 = 4.7619 and 105 ÷ 1.05² = 95.2381, price 100.0000. Mia says the gap of 0.0458 comes from the first coin, whose rate is 4%, not 5%. The single rate that gives 100.0458 is 4.975%."}
 
-~~~python
+Look closely at Scene 2. The year-2 coin is worth 95.2381 both ways, because its own rate *is* 5%. The whole gap, $4.8077-4.7619=0.0458$, belongs to the year-1 coin, which the flat 5% shrank too hard.
+
+### Step 4 — the yield to maturity is a blend
+
+If you insist on one rate for the whole bond, solve $100.0458=5/(1+y)+105/(1+y)^2$ as in [the yield chapter](02-yield-and-total-return.qmd): $y=4.975\%$. It sits between the 4% and 5% spot rates and close to 5%, because the year-2 coin carries 95% of the value. A yield to maturity is a summary; the spot curve holds more information.
+
+## Check it with the lab
+
+Save this inside the Finance lab directory, alongside the tested [single-file Python library](../examples/finance_lab.py), and run it with Python 3. `bond_price_spot` applies @eq-price-spot with one spot rate per year:
+
+```python
 from finance_lab import bond_price_spot
 print(round(bond_price_spot([5,105],[.04,.05]),4)) # 100.0458
-~~~
+```
 
-Run it with Python 3. The example computes exactly the values in the calculation above, instead of introducing an unrelated finance application.
+## Why each coin needs its own price
 
-## When the shortcut stops working
+A coupon bond **is** a bundle of zero-coupon IOUs: a 5-coin IOU for year 1 and a 105-coin IOU for year 2. If the bundle cost more than its parts, a trader could buy the parts, sell the bundle, and keep the difference with no risk. If it cost less, the trade would run the other way. That trade is called arbitrage, and traders repeat it until the bundle costs exactly the sum of its parts. So the bond's price must be $\sum CF_t\,d_t$ with each coin's **own** tag. In the United States, the Treasury's STRIPS programme lets dealers split a Treasury note into separate zero-coupon pieces and put them back together, which keeps these prices in line.
 
-Do not combine rates from incompatible collateral, currencies, benchmark instruments, compounding or day-count conventions. A curve is a calibrated market object, not a universal interest rate for every security.
+The spot rates change with the waiting time because markets price different maturities differently. Investors may expect rates to rise, or ask for extra pay to lock money away for longer. Here the curve slopes upward: 4%, 5%, 5.5%.
 
-**Textbook basis:** Luenberger, Investment Science 2e Ch. 4 §§4.1–4.2; Fabozzi Handbook 8e Ch. 8. These are independent educational examples rather than reproductions of the books.
+**Go deeper:** [Formula Story 1 — Continuous Compounding](formula-stories/01-continuous-compounding.qmd) writes the same price tags as $d_t=e^{-r_t t}$ with continuous rates $r_1=\ln1.04$ and $r_2=\ln1.05$, the way pricing systems store them, and gets the same 100.0458.
 
-[← Fixed Income overview](index.qmd) · [Finance learning map](../index.qmd)
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Calling a bond's YTM “the two-year rate” | 4.975% is a blend; the two-year spot rate is 5% | Keep one spot rate per date |
+| Mixing compounding conventions | Putting the continuous $r_2=4.879\%$ into $1/(1+s)^2$ gives 0.9091, not 0.9070 | Translate every rate to one convention first |
+| Discounting a bakery's coins with Town Hall's tags | Sunny Bakery may default, so its coins are worth less | Use a curve for the right borrower, or add a [credit spread](10-credit-spreads-default-recovery.qmd) |
+| Measuring $t$ from the wrong date | Coins are shrunk from the wrong day | Measure $t$ from the settlement date, in years |
+
+**Limits of the model.** Do not combine rates from incompatible collateral, currencies, benchmark instruments, compounding or day-count conventions. A curve is a calibrated market object, built from quoted instruments by [bootstrapping](05-curve-bootstrapping.qmd) and filled in between quoted dates by interpolation. It is not a universal interest rate for every security.
+
+## Memory card
+
+- $d_t=1/(1+s_t)^t$: today's price of one coin at year $t$ (0.9615, 0.9070, 0.8516).
+- $s_t=d_t^{-1/t}-1$: the same tag written as a yearly rate.
+- $P=\sum CF_t\,d_t$: a bond is a bundle of zero-coupon IOUs, worth 100.0458 here.
+- The yield to maturity (4.975%) is one summarising rate; the spot curve says more.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., Chapter 4, §§4.1–4.2 (spot rates and discount factors). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Chapter 8 (term structure). The story and numbers on this page are original.
+- John C. Hull, *Options, Futures, and Other Derivatives*, Chapter 4 (“Interest Rates”: zero rates and bond pricing).
+- TreasuryDirect, *STRIPS* (separate trading of registered interest and principal of securities).
+
+[← Clean, Dirty and Accrued](03-clean-dirty-and-accrued.qmd) · [Fixed Income](index.qmd) · [Next: Curve Bootstrapping →](05-curve-bootstrapping.qmd)

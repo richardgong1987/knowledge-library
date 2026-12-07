@@ -1,45 +1,121 @@
 ---
 title: "Bootstrapping — Solve the Yield Curve One Maturity at a Time"
-description: "An original source-grounded fixed-income lesson explained with small arithmetic and precise financial assumptions."
+description: "Find each date's price tag from coupon-bond prices: price what you know, subtract it, and let what is left pay for the last coin."
 ---
 
-## Begin with the question
+::: {.callout-note appearance="simple"}
+## In one line
+Bootstrapping finds the discount factors one maturity at a time: price the early coins with tags you already know, subtract them from the bond's price, and divide what is left by the last coin, $d_2=(P-C_1d_1)/C_2$. A one-year IOU at 96.15 and a two-year 5% bond at 100 give $d_2=0.9066$, a two-year spot rate of 5.025%.
+:::
 
-**How can we discover a two-year zero rate when the market only quotes a one-year zero bond and a two-year coupon bond?**
+## The story
 
-Use a price you know and subtract the value of the earlier cash flow. The money left must be the price of the final cash flow. Solve one unknown discount factor at a time.
+In [the last chapter](04-spot-rates-and-discount-factors.qmd) Mia read every price tag straight off a zero-coupon IOU. Real markets are less tidy. Town Hall sells zero-coupon IOUs only for short dates; for longer dates it sells **coupon bonds**, which bundle several coins together.
 
-## One mathematical relationship
+This morning Mia's screen shows just two Town Hall prices:
+
+- a one-year zero-coupon IOU that pays 100 next year costs **96.15** (exactly $100/1.04=96.1538$);
+- a new two-year Town Hall bond with a coupon of 5 costs exactly **100**.
+
+“How can I find the two-year price tag,” Mia wonders, “when the only two-year bond also pays a coin in year one?”
+
+Leo is eating fruit. “That's easy. If a bag with an apple and a melon costs 100, and you already know the apple costs 4.81, then the melon costs 95.19!”
+
+![Scene 1. The two-year bond is a bag holding a year-1 coin and a year-2 coin. Price the coin you know, subtract it, and the rest pays for the 105 coin: d₂ = 95.19 ÷ 105 = 0.9066.](images/05-curve-bootstrapping-subtract-what-you-know.svg){fig-alt="A bag labelled 2-year Town Hall bond, coupon 5, price 100, holds a 5 coin for year 1 and a 105 coin for year 2. Step 1: the year-1 tag is 0.9615, so the 5 coin is worth 4.81. Step 2: 100 − 4.81 = 95.19 is left. Step 3: d₂ = 95.19 ÷ 105 = 0.9066 and the two-year spot rate is 5.025%. Leo compares it to a bag with an apple and a melon."}
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## The fruit-bag puzzle
+
+The shop sells apples alone, but melons only in a bag with an apple. To find the price of a melon, look up the apple's price, take it away from the bag's price, and what is left is the melon.
+
+Bonds are the same. The one-year IOU is the apple sold alone. The two-year bond is the bag. Once you know the two-year melon, you can open a three-year bag, which holds two apples you now know and one new melon. You climb the curve one rung at a time, and each rung stands on the ones below it.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — the first rung needs nothing else
+
+A zero-coupon IOU has only one coin, so its price *is* its tag. The one-year IOU pays 100 and costs 96.1538, so $d_1=96.1538/100=0.961538$ and, as in the [spot-rate chapter](04-spot-rates-and-discount-factors.qmd), $s_1=1/0.961538-1=4\%$.
+
+### Step 2 — subtract what you know
+
+The two-year bond's price is the sum of its coins, each at its own tag: $P=C_1d_1+C_2d_2$. Only $d_2$ is unknown, so move the known part across:
 
 $$
 d_2=\frac{P-C_1d_1}{C_2}
+$$ {#eq-bootstrap-two}
+
+**What the symbols mean:**
+
+- $d_2$ is the unknown year-two discount factor, the price today of one coin paid in year two;
+- $P$ is the observed price of the two-year coupon bond (the cash price, including any accrued interest);
+- $C_1$ and $C_2$ are its year-one and year-two cash flows;
+- $d_1$ is the year-one discount factor already known from Step 1.
+
+**Put in the numbers:** take $P=100$, $C_1=5$, $C_2=105$ and $d_1=0.961538$. The year-1 coin is worth $5\times0.961538=4.80769$, so $95.19231$ is left to pay for 105 in year two: $d_2=95.19231/105\approx$ **0.9065934**. Turn the tag back into a rate: $s_2=1/\sqrt{0.9065934}-1\approx$ **5.02525%**.
+
+### Step 3 — climb as many rungs as there are bonds
+
+For a bond that pays coupon $C$ every year and $100+C$ at year $n$, every tag before year $n$ is already known from the lower rungs:
+
 $$
+d_n=\frac{P_n-C\sum_{k=1}^{n-1}d_k}{100+C}
+$$ {#eq-bootstrap-n}
 
-**What every symbol means:** d_2 is the unknown year-two discount factor, P the observed coupon-bond price, C_1 and C_2 the year-one and year-two cash flows, and d_1 the known year-one discount factor.
+**What the symbols mean:** $d_n$ is the new tag for year $n$; $P_n$ is the price of the $n$-year coupon bond; $C$ is its yearly coupon; $\sum_{k=1}^{n-1}d_k$ adds up the tags already found for years $1,\dots,n-1$, so $C\sum d_k$ is the value of the early coupons; $100+C$ is the last coin.
 
-**Put actual numbers into the formula:** Take price P=100; C_1=5, C_2=105; s_1=4%, so d_1=1/1.04=0.961538. Calculate d_2=(100−5×0.961538)/105≈0.9065934. Reverse the two-year discount relationship to obtain spot rate 1/sqrt(0.9065934)−1≈5.02525%.
+**Put in the numbers:** suppose a three-year Town Hall bond with a coupon of 5.5 also costs 100. Its early coupons are worth $5.5\times(0.961538+0.906593)=5.5\times1.868132=10.27473$. So $d_3=(100-10.27473)/105.5=89.72527/105.5=$ **0.850477**, and $s_3=0.850477^{-1/3}-1=$ **5.547%**.
 
-## The reasoning, not just the answer
+![Scene 2. Mia climbs the curve: each rung uses one new bond price and every tag found below it. Spot rates 4.00%, 5.025%, 5.547%.](images/05-curve-bootstrapping-ladder.svg){fig-alt="Mia climbs a ladder while Leo holds it. Rung 1: a 1-year IOU at 96.15 gives d₁ = 0.9615, spot 4.00%. Rung 2: a 2-year bond with coupon 5 at 100 gives d₂ = (100 − 5 × 0.9615) ÷ 105 = 0.9066, spot 5.025%. Rung 3: a 3-year bond with coupon 5.5 at 100 gives d₃ = 89.73 ÷ 105.5 = 0.8505, spot 5.547%. A chart, its rate axis starting at 3.5%, shows the solved spot curve rising."}
 
-Why does this work? You already know the today's value of the first coupon, approximately 4.80769. The rest of the observed price, 95.19231, pays for 105 in two years. Divide remaining present value by final cash amount to recover its discount factor.
+### Step 4 — check that bootstrapping undoes pricing
 
-**Why the method works:** Repeat this process at the next maturity after solving shorter discount factors. This sequential calibration is the basic intuition of bootstrapping. Real desks use exact instrument schedules, swap conventions, multiple curve types and interpolation between available maturities.
+Price the solved tags forward again: $5\times0.961538+105\times0.906593=100.00$ and $5.5\times0.961538+5.5\times0.906593+105.5\times0.850477=100.00$. The curve reproduces every price it was built from.
 
-## Check it with a tiny programme
+It also works the other way round. In the spot-rate chapter the Town Hall bond on a 4%/5% spot curve cost 100.04579. Feed that price into @eq-bootstrap-two and you get $d_2=(100.04579-4.80769)/105=0.907029$, exactly $1/1.05^2$: a spot rate of 5.000%. Bootstrapping is pricing run backwards.
 
-Save this inside the Finance lab directory, alongside the [single-file Python library](../examples/finance_lab.py):
+## Check it with the lab
 
-~~~python
+Save this inside the Finance lab directory, alongside the tested [single-file Python library](../examples/finance_lab.py), and run it with Python 3. `bootstrap_two_year` applies @eq-bootstrap-two and returns the two-year spot rate:
+
+```python
 from finance_lab import bootstrap_two_year
 print(round(bootstrap_two_year(5,100,.04)*100,5)) # 5.02525
-~~~
+```
 
-Run it with Python 3. The example computes exactly the values in the calculation above, instead of introducing an unrelated finance application.
+## Why subtracting works
 
-## When the shortcut stops working
+A bond's price is the sum of its coins' prices: that is the no-arbitrage rule of the [spot-rate chapter](04-spot-rates-and-discount-factors.qmd). Every coupon bond therefore gives one equation. The shortest bond has one unknown tag; each longer bond adds exactly **one** new unknown, its last coin's tag, because all its earlier coins fall on dates already solved. One new equation, one new unknown: each rung can always be solved. (In matrix form the cash flows make a lower-triangular table, and bootstrapping is forward substitution.)
 
-One quote cannot identify a whole continuous curve. Inconsistent illiquid prices, credit exposure, embedded options and mismatched conventions can produce misleading or nonmonotone factors.
+Why is the two-year spot rate 5.025% and not the bond's 5% coupon? The bond costs exactly 100 with a 5 coupon, so its own yield is 5%. But its year-1 coin was shrunk at only 4%, so it took a bigger share of the 100. That leaves less for the 105 coin, which must therefore be shrunk a little harder than 5%. When the curve slopes upward, spot rates sit just above the coupon rates of bonds priced at 100.
 
-**Textbook basis:** Luenberger, Investment Science 2e Ch. 4 §§4.2–4.3; Fabozzi, Handbook 8e Ch. 8. These are independent educational examples rather than reproductions of the books.
+**Go deeper:** [Formula Story 3 — Bootstrapping from Bond Prices](formula-stories/03-bootstrapping-from-bond-prices.qmd) does the same climb with continuous rates and real payment dates, and fills the gaps between quoted maturities. [Forward rates](06-forward-rates.qmd) read the same tags as the rate for each single future year.
 
-[← Fixed Income overview](index.qmd) · [Finance learning map](../index.qmd)
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Using the clean price between coupon dates | The discounted coins equal the cash (dirty) price; leaving out the accrued interest makes the new tag too small | Bootstrap from the dirty price, with times measured from settlement |
+| Trusting a stale price | A two-year price of 99.90 instead of 100 moves $s_2$ from 5.025% to 5.081%, and every longer rung inherits the error | Use liquid, same-time prices; errors climb the ladder |
+| Missing a rung | Without $d_2$, the three-year equation has two unknowns | Quote every coupon date, or state the interpolation rule used |
+| Mixing borrowers | Sunny Bakery's credit spread leaks into the Town Hall curve | Build one curve per borrower, or per collateral type |
+| Feeding in a callable bond | Its price includes the issuer's option, not just coins | Use bullet bonds, or remove the option value first |
+
+**Limits of the model.** One quote cannot identify a whole continuous curve: between quoted maturities you need an interpolation rule, and the choice changes the tags. Inconsistent or illiquid prices, credit exposure, embedded options and mismatched conventions can produce misleading tags, for example a discount factor that rises with maturity, which would mean a negative forward rate. Real curve builders use exact payment schedules and day counts, swap conventions for the bank curve (swap/OIS curve), and several curve types at once.
+
+## Memory card
+
+- Price what you know, subtract it, and divide what is left by the last coin.
+- $d_2=(P-C_1d_1)/C_2=(100-4.81)/105=0.9066$, a two-year spot rate of 5.025%.
+- Climb rung by rung: $d_3=(100-5.5(d_1+d_2))/105.5=0.8505$, so 5.547%.
+- Bootstrapping is pricing run backwards: a price of 100.04579 gives back exactly 5%.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., Chapter 4, §§4.2–4.3 (spot rates from coupon bonds). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Chapter 8 (term structure). The story and numbers on this page are original.
+- John C. Hull, *Options, Futures, and Other Derivatives*, Chapter 4 (“Interest Rates”: the bootstrap method).
+- Patrick S. Hagan and Graeme West, “Interpolation Methods for Curve Construction”, *Applied Mathematical Finance* 13(2), 2006.
+
+[← Spot Rates and Discount Factors](04-spot-rates-and-discount-factors.qmd) · [Fixed Income](index.qmd) · [Next: Forward Rates →](06-forward-rates.qmd)

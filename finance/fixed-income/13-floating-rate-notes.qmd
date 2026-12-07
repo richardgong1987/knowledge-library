@@ -1,41 +1,136 @@
 ---
-title: "Floating-Rate Notes — When Coupons Reset"
-description: "A deeper but child-friendly finance lesson with original numeric examples and risk assumptions."
+title: "Floating-Rate Notes — Coupons That Follow the Bank Rate"
+description: "How a floater's coupon resets to a reference rate plus a margin, why its price snaps back to 100 at every reset, and which risks it does not remove."
 ---
 
-## A real question to answer
+::: {.callout-note appearance="simple"}
+## In one line
+A floating-rate note pays $C=F(r_{\text{ref}}+m)\Delta t$, so its coupon resets with the reference rate. While the market asks the same margin, its price returns to **100 at every reset**: it carries little interest-rate risk, but all of its borrower's credit risk.
+:::
 
-**Why does a floating-rate note often move less in price when interest rates change, compared with a fixed-coupon bond?**
+## The story
 
-Its coupon is periodically recalculated. If the reference rate rises, future payments can rise too, partly offsetting the effect of discounting with higher rates.
+Sunny Bakery wants to borrow 100 for two years. Mia is happy to lend, but she worries: “If rates rise next year, I'll be stuck with an old, low coupon.”
 
-## Build the exact relationship
+So the bakery offers a **floating-rate note** (a floater). Each year, on a **reset day**, everyone reads River Bank's one-year rate. The coupon for the coming year is that rate plus a **margin** of 1% for the bakery's credit risk.
+
+On the first reset day River Bank's rate is **3%**, so the first coupon is $100\times(0.03+0.01)\times1=4$. A year later River Bank's rate has risen to **5%**, so the second coupon is $100\times(0.05+0.01)\times1=6$.
+
+![Scene 1. Each year's coupon is River Bank's rate on the reset day plus the bakery's 1% margin: 4, then 6.](images/13-floating-rate-notes-coupon-steps.svg){fig-alt="Two coupon bars on face 100. Year 1: River Bank's rate fixed at 3% gives 3, plus the 1% margin gives 1, a coupon of 4. Year 2: the rate fixed at 5% gives 5, plus 1, a coupon of 6. A dashed line shows that a fixed 4% coupon would have stayed at 4. Leo asks why the coupon grew to 6."}
+
+“Same bond, same face 100,” says Leo. “Why did the coupon grow to 6?”
+
+“Because it follows the bank,” says Grandpa Ben. “And here's the clever part: when rates jump, a fixed bond's price falls, but the floater's coupon jumps too. So its price hardly moves.”
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Pocket money that follows the price of chocolate
+
+Grandma promises Leo his weekly pocket money as “the price of a chocolate bar, plus one coin”. If chocolate gets dearer, his pocket money rises with it, so he can always buy the bar and keep one coin.
+
+His friend gets a fixed 4 coins a week. When chocolate goes up to 5 coins, the friend's 4 coins are suddenly worth less. Leo's promise is still worth exactly one bar plus one coin.
+
+A floater is Leo's kind of promise: the coupon follows the going rate, so the promise keeps its value.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — the coupon follows the reference rate
 
 $$
 C=F(r_{\rm ref}+m)\Delta t
+$$ {#eq-floater-coupon}
+
+**What the symbols mean:**
+
+- $C$ is one coupon in currency units;
+- $F$ is the face amount;
+- $r_{\text{ref}}$ is the reference floating rate, read on the reset day (here River Bank's one-year rate);
+- $m$ is the contractual **quoted margin**, fixed for the life of the note;
+- $\Delta t$ is the coupon period as a year fraction under the note's day-count convention.
+
+**Put in the numbers:** for face 100, reference rate 3%, margin 1% and one full year of accrual, the coupon is $100\times(0.03+0.01)\times1=4$. If the reset reference rises to 5% next year while the margin stays 1%, the next annual coupon is $100\times0.06=6$.
+
+Many floaters pay quarterly with an Actual/360 day count. A quarter of 91 days then has $\Delta t=91/360=0.2528$, and the same 4% gives $100\times0.04\times0.2528=1.0111$, not exactly 1.
+
+### Step 2 — at a reset, the price is 100
+
+Stand on the last reset day. The note will pay face plus one coupon at the end, and the market discounts it at the reference rate plus the margin it currently demands for the bakery:
+
 $$
+P_{\text{reset}}=\frac{F\,[1+(r_{\text{ref}}+m)\Delta t]}{1+(r_{\text{ref}}+d)\Delta t}
+$$ {#eq-reset-price}
 
-**What every symbol means:** C is one coupon in currency units; F is face amount; r_ref is the reference floating rate; m is contractual margin/spread; Δt is the coupon year fraction under the chosen day-count convention.
+**What the symbols mean:** $P_{\text{reset}}$ is the floater's price just after the coupon is fixed; the top is the last payment, face plus coupon; $d$ is the **discount margin**, the extra over the reference rate that the market asks today for the bakery's credit risk. When $d=m$, top and bottom are the same number times $F$, so $P_{\text{reset}}=F$.
 
-**Substitute numbers and calculate:** For face 100, reference rate 3%, margin 1%, and one full year of accrual, coupon=100×(0.03+0.01)×1=4. If the reset reference rises to 5% next year while margin remains 1%, the next annual coupon would be 100×0.06=6.
+**Put in the numbers:** at the year-1 reset River Bank's rate is 5%, so $P=100\times1.06/1.06=100$. Step back one year to the first reset, where River Bank's rate is 3%: the note pays the coupon 4 plus a note worth 100, discounted at $3\%+1\%$, so $P=(4+100)/1.04=100$. The same argument walks back through any number of resets: **a floater is worth par at every reset** while $d=m$.
 
-## Why the financial reasoning works
+### Step 3 — between resets, it behaves like a short bond
 
-A fixed-rate bond keeps the same coupon after rate changes. A floater adapts some future payments, usually reducing sensitivity to changes in the reference curve close to its next reset. It is not completely risk-free: discount margins, creditworthiness and optional caps/floors remain relevant.
+Between two resets the next coupon is already fixed, so until the next reset the floater is a short fixed-rate bond that will turn back into 100:
 
-## A tiny calculation, not a large framework
+$$
+P=\frac{F+C_{\text{next}}}{1+(r_{\text{ref}}+d)\,\tau}
+$$ {#eq-between-resets}
 
-~~~python
+**What the symbols mean:** $C_{\text{next}}$ is the coupon already fixed for the next payment date; $\tau$ is the time to that date in years; $r_{\text{ref}}+d$ is today's rate for that short wait; $F+C_{\text{next}}$ is what the note will be worth on the next reset day: 100 again, plus the fixed coupon.
+
+**Put in the numbers:** suppose River Bank's rate jumps from 3% to 5% the day after Mia buys, with $\tau=1$. The floater's first coupon is stuck at 4, so $P=(100+4)/1.06=98.11$, a loss of 1.89. A two-year bakery bond with a **fixed** 4% coupon is hit twice: $4/1.06+104/1.06^2=3.77+92.56=96.33$, a loss of 3.67. A year later the floater is back at $106/1.06=100$, while the fixed bond is still only $104/1.06=98.11$.
+
+![Scene 2. When rates jump, the floater dips only by its one fixed coupon and snaps back to 100 at the reset; the fixed bond falls twice as far.](images/13-floating-rate-notes-snap-back.svg){fig-alt="A price chart with an axis starting at 95. Right after buying at 100, River Bank's rate jumps from 3% to 5%. The fixed 4% bond falls to 96.33 and is 98.11 a year later. The floater falls only to 98.11 and returns to 100 at the year-1 reset, because it then pays 100 times 1 plus 0.05 plus 0.01, which is 106, and 106 divided by 1.06 is 100."}
+
+So a floater's interest-rate risk is roughly that of a zero-coupon bond maturing at the next reset: small with frequent resets, larger with long ones.
+
+[Go deeper: Floaters and Inflation-Linkers](formula-stories/07-floaters-and-inflation-linkers.qmd) prices a floater coupon by coupon from the bank curve's forward rates, the way a pricing system does.
+
+## Check it with the lab
+
+Step 1 in two lines:
+
+```python
 face=100; reference=.03; margin=.01; accrual=1
 print(face*(reference+margin)*accrual) # 4.0
-~~~
+```
+
+```text
+4.0
+```
 
 The examples are checked, where applicable, in the [small finance calculation lab](../examples/index.qmd).
 
-## When this answer is no longer enough
+## Why a floater is not risk-free
 
-Actual floaters use reset observation dates, fixings, payment lags, compounding or averaging, day counts and benchmark conventions. A capped floater stops passing through rises after the cap is reached. A longer reset interval increases fixed-rate-like sensitivity between resets.
+Step 2 needed one condition: $d=m$, the market still asks the margin written in the contract. A floater protects Mia against **reference-rate** moves, not against the bakery becoming riskier.
 
-**Textbook basis:** Fabozzi Handbook 8e Ch. 17 (floating-rate securities); Luenberger Investment Science 2e §4.7.. The calculations and child-friendly explanations are original.
+Say the bakery has a bad year, and lenders now want 2% over River Bank instead of 1%, while the note still pays $m=1\%$. With River Bank's rate expected to stay at 3%, the coupons are 4 and $4+100$, but each is discounted at $3\%+2\%=5\%$: $P=4/1.05+104/1.05^2=3.81+94.33=98.14$. The price falls below 100 and stays there at every reset, until the bakery's credit recovers or the note matures. This is the [credit spread](10-credit-spreads-default-recovery.qmd) at work, and the floater has all of it.
 
-[← Fixed Income](index.qmd) · [Finance home](../index.qmd)
+A fixed-rate bond keeps the same coupon after rate changes. A floater adapts its future payments, usually reducing its sensitivity to the reference curve close to its next reset. But it is not completely risk-free: discount margins, creditworthiness and optional caps or floors still matter.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Treating a floater as riskless because it sits near 100 | If the discount margin widens from 1% to 2%, the price drops to 98.14 | Track the discount margin $d$ against the quoted margin $m$ |
+| Assuming the price is 100 between resets | The coupon already fixed is stuck: 98.11 after a 2% jump | Price it as a short bond to the next reset, @eq-between-resets |
+| Ignoring the day count | A 91-day quarter at 4% pays 1.0111, not 1.00 | Use the note's own $\Delta t$ (often Actual/360) |
+| Expecting the coupon to follow rates without limit | A cap stops the pass-through once the reference passes it | Value caps and floors as options on the reference rate |
+| Assuming the coupon is known at the start of the period | Overnight-rate floaters (SOFR, SONIA) compound the daily rate in arrears, so the coupon is known only near the payment date | Read the fixing method: term rate in advance, or compounded in arrears with a lookback |
+
+**Limits of the model.** Actual floaters use reset observation dates, fixings, payment lags, compounding or averaging, day counts and benchmark conventions. A capped floater stops passing through rises once the cap is reached. A longer reset interval increases fixed-rate-like sensitivity between resets. The par-at-reset result needs $d=m$ and a reference rate that matches the discounting curve; when the floater's index and the curve used for discounting differ, the price drifts from par even with no credit change.
+
+## Memory card
+
+- Coupon: $C=F(r_{\text{ref}}+m)\Delta t$: $100\times(0.03+0.01)\times1=4$, then 6.
+- At a reset, if the market's margin equals the contract's, the price is par: $106/1.06=100$.
+- Between resets it is a short bond: a 2% jump costs 1.89, against 3.67 for a fixed 4% bond.
+- It removes reference-rate risk, not credit risk: a wider discount margin gives 98.14.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Ch. 17 (floating-rate securities). Luenberger, *Investment Science*, 2nd ed., §4.7.
+- TreasuryDirect, “Floating Rate Notes (FRNs)”: public notes whose interest is the 13-week bill rate plus a fixed spread, reset weekly and paid quarterly.
+
+The calculations, story and child-friendly explanations are original; the bakery's margin and the rate jump are illustrative.
+
+[← Carry and Roll-Down](12-carry-and-roll-down.qmd) · [Fixed Income](index.qmd) · [Next: Formula Stories →](formula-stories/index.qmd)
