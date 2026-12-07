@@ -1,0 +1,217 @@
+---
+title: "Bootstrapping From Real Bond Prices — Peel the Price Layer by Layer"
+description: "How to dig a flat-forward curve out of a bill and two coupon bonds, one maturity at a time: a one-line answer for one new coin, a straight-line guess and a solver for several."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+The market shows prices, not rates. Take the bonds in order of maturity; for each one, subtract what the curve already explains and solve the one new forward rate $f$ that makes the remaining coins worth what is left: $MP+AC-PV_{\text{known}}=\sum_{\text{new}}CF_i\,e^{-r_kt_k}e^{-f(t_i-t_k)}$.
+:::
+
+## The story
+
+Mia's screen shows three Town Hall prices and no rates at all:
+
+| Bond | Coins it pays | Price today |
+|---|---|---:|
+| 1-year bill | 100 at year 1 | 96.1538 |
+| 2-year bond | 5 at year 1, then 105 at year 2 | 100.0458 |
+| 3-year bond | 3 every six months, then 103 at year 3 | 101.7020 |
+
+“The market prints prices,” says Grandpa Ben. “The curve is hidden inside them. You have to dig it out.”
+
+Leo is busy with a puzzle from school. “Three apples and one orange cost 10. An apple costs 2. So the orange costs $10-3\times2=4$!”
+
+Mia laughs. “That is my job too.” The 3-year bond is a bag of six coins. If she already knows what the first four coins are worth, the rest of the price must pay for the last two.
+
+![Scene 1. Leo's fruit puzzle and Mia's price tower are the same sum: take away what you know, and the rest pays for the mystery.](images/03-price-stack.svg){fig-alt="Leo's basket of three apples and one orange costs 10; with apples at 2 the orange costs 4. Next to it the 3-year Town Hall bond's price 101.7020 is a tower: four known blocks of 2.9417, 2.8846, 2.8017 and 2.7211, together 11.3491, under a mystery block of 90.3529 that pays for the coins at 2.5 and 3 years."}
+
+Bond screens quote the clean price $MP$; a buyer pays $MP$ plus the accrued interest $AC$ (see [clean and dirty prices](../03-clean-dirty-and-accrued.qmd)). Today both coupon bonds have just paid a coupon and the bill pays none, so $AC=0$ and each screen price is already the full (dirty) price.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A ladder you build while you climb it
+
+You cannot stand on the third rung of a ladder before the first two exist. Bootstrapping builds the curve the same way: the 1-year bill gives the first rung, the 2-year bond stands on it to give the second, and the 3-year bond stands on both. The name comes from the old saying about pulling yourself up by your own bootstraps: every step uses only what the steps below it have already found.
+:::
+
+## The formula, one piece at a time
+
+The curve is built as a flat-forward curve ([chapter 02](02-forwards-par-rates-and-flat-forwards.qmd)): grid dates $t_1<t_2<\dots$, one constant forward rate on each leg between them, and any date in between read off with the flat-forward rule.
+
+### Step 1 — one coin: the price is the rate
+
+$$
+MP+AC = CF_1\,e^{-r_1t_1}
+\qquad\Longrightarrow\qquad
+r_1 = -\frac{1}{t_1}\,\ln\frac{MP+AC}{CF_1}
+$$ {#eq-one-coin}
+
+**What the symbols mean:** $MP$ is the market (clean) price and $AC$ the accrued interest, so $MP+AC$ is what a buyer really pays; $CF_1$ is the bond's only coin, paid after $t_1$ years; $r_1$ is the continuous spot rate to $t_1$; $\ln$ undoes the $e$.
+
+**Put in the numbers:** the bill pays $CF_1=100$ at $t_1=1$ and costs $96.1538+0$, so $r_1=-\ln(96.1538\div100)\div1=$ **0.039221**. Check: $e^{0.039221}-1=4\%$, the 1-year quote. That is rung 1.
+
+### Step 2 — split the price into known coins and new coins
+
+The 2-year bond pays 5 at year 1 and 105 at year 2. The curve already reaches $t_k=1$; the bond's maturity $t_m=2$ becomes the next grid date. Coins up to $t_k$ are **known**: the curve prices them. Coins after $t_k$ are **new**: each is shrunk back to $t_k$ at one unknown flat forward $f$, then to today with the known curve:
+
+$$
+MP+AC = \sum_{t_i\le t_k} CF_i\,e^{-r_it_i} \;+ \sum_{t_k<t_i\le t_m} CF_i\,e^{-r_kt_k}\,e^{-f\,(t_i-t_k)}
+$$ {#eq-split}
+
+**What the symbols mean:**
+
+- $t_k$ is the last grid date the curve already reaches; $t_m$ is the bond's maturity, the next grid date;
+- the first sum is $PV_{\text{known}}$, today's value of the known coins; a known coin between grid dates uses its flat-forward rate;
+- in the second sum, $e^{-f(t_i-t_k)}$ shrinks a new coin from its own date back to $t_k$, and $e^{-r_kt_k}$ shrinks it from $t_k$ to today;
+- $f=f_{k,m}$, the forward on the new leg, is the only unknown.
+
+Move the known part across and divide by $e^{-r_kt_k}$. What is left of the price, carried forward to $t_k$, is the **leftover** $L=(MP+AC-PV_{\text{known}})/e^{-r_kt_k}$, and the new coins must satisfy $\sum_{t_k<t_i\le t_m}CF_i\,e^{-f(t_i-t_k)}=L$.
+
+**Put in the numbers:** $PV_{\text{known}}=5\times0.961538=4.807692$. The rest of the price is $100.0458-4.807692=95.2381$, and carried to year 1 it is $L=95.2381\div0.961538=99.047619$. In Leo's words: the apples cost 4.807692, and 95.2381 is left for the orange.
+
+### Step 3 — one new coin: solve in one line
+
+With a single new coin $CF_m$ at $t_m$, the equation $CF_m\,e^{-f(t_m-t_k)}=L$ unwinds with a logarithm:
+
+$$
+f = -\frac{1}{t_m-t_k}\,\ln\frac{MP+AC-PV_{\text{known}}}{CF_m\,e^{-r_kt_k}}
+$$ {#eq-closed-form}
+
+**What the symbols mean:** $CF_m$ is the new coin, paid at maturity $t_m$; $t_m-t_k$ is the length of the new leg; the fraction equals $L/CF_m$, what one unit of that coin is worth at $t_k$. Step 1 is the special case $t_k=0$ with nothing known.
+
+**Put in the numbers:** $f_{1,2}=-\ln\bigl(95.2381\div(105\times0.961538)\bigr)\div1=-\ln(99.047619\div105)=-\ln0.943311=$ **0.058360**. The 2-year spot rate is the average of the two legs, $r_2=(0.039221+0.058360)\div2=0.048790=\ln1.05$. Rung 2 is built.
+
+### Step 4 — two new coins: a straight-line first guess
+
+The 3-year bond pays 3 every six months. Its first four coins are known, priced on the flat-forward curve from rungs 1 and 2:
+
+| Coin date (years) | 0.5 | 1 | 1.5 | 2 | Sum |
+|---|---:|---:|---:|---:|---:|
+| Discount factor | 0.980581 | 0.961538 | 0.933886 | 0.907029 | |
+| Value of the coin 3 | 2.9417 | 2.8846 | 2.8017 | 2.7211 | 11.3491 |
+
+The rest is $101.7020-11.3491=90.3529$, and carried to year 2 it is $L=90.3529\div0.907029=99.6140$. Two new coins share one forward: $3\,e^{-0.5f}+103\,e^{-1\cdot f}=99.6140$. With $f$ inside two different exponents, no single logarithm unwinds it.
+
+Near zero, though, the curve $e^{-x}$ is almost the straight line $1-x$. Replace each $e^{-f(t_i-t_k)}$ by $1-f\,(t_i-t_k)$, and the equation becomes $\sum CF_i-f\sum CF_i\,(t_i-t_k)=L$, which is linear in $f$:
+
+$$
+f \approx \frac{\sum_{t_k<t_i\le t_m} CF_i \;-\; L}{\sum_{t_k<t_i\le t_m} CF_i\,(t_i-t_k)}
+$$ {#eq-linear-guess}
+
+**What the symbols mean:** the top is the face value of the new coins minus what is left to pay for them, the shrinking that $f$ must cause; the bottom weights each new coin by how long it waits after $t_k$; $L$ is the leftover from Step 2; $\approx$ warns that this uses the straight line, not the curve.
+
+**Put in the numbers:** $\sum CF_i=3+103=106$ and $\sum CF_i\,(t_i-t_k)=3\times0.5+103\times1=104.5$, so $f\approx(106-99.6140)\div104.5=6.3860\div104.5=$ **0.061110**.
+
+![Scene 2. The straight line 1 − x hugs the curve e^(−x) near zero but always runs a little under it, so the guess comes out low.](images/03-straight-line-guess.svg){fig-alt="A chart of e^(−x) and the straight line 1 − x with the vertical axis starting at 0.89. At x = 0.0630, the 3-year coin, the curve is 0.9389 and the line 0.9370, a gap of 0.0019. Mia's check: the straight-line guess is 6.11%, the exact forward 6.30%, and at the guess the bond would cost 101.8742 instead of 101.7020."}
+
+The line touches $e^{-x}$ at $x=0$ and lies **below** it everywhere else, because $e^{-x}\ge1-x$. It makes the new coins look smaller than they are, so a smaller $f$ is enough to match $L$: the guess is always too low. For one coin waiting $\tau=t_m-t_k$ years, the guess is $(1-e^{-f\tau})/\tau\approx f-f^2\tau/2$, so the error is about $f^2\tau/2$; here $0.063042^2\div2=0.0020$. It grows with the square of the rate and with the length of the leg.
+
+### Step 5 — the exact answer: halve the gap
+
+The new coins' value falls steadily as $f$ rises, so exactly one rate makes it equal to the leftover:
+
+$$
+V(f)=\sum_{t_k<t_i\le t_m} CF_i\,e^{-f\,(t_i-t_k)} = L
+$$ {#eq-solve}
+
+**What the symbols mean:** $V(f)$ is what the new coins are worth at $t_k$ if the new leg's forward is $f$; every term shrinks as $f$ grows, so $V$ only ever goes down; $L$ is the target from Step 2.
+
+**Put in the numbers:** at the guess, $V(0.061110)=3\,e^{-0.5\times0.061110}+103\,e^{-0.061110}=99.8039$. That is more than $L=99.6140$, so the true rate must be higher. Mia **bisects**: start with the bracket $-100\%$ to $+100\%$, try the middle, keep the half where $V$ crosses $L$, and repeat. Sixty halvings narrow the bracket to far less than a millionth of a basis point and give $f_{2,3}=$ **0.063042**; the guess was 0.0019 too low. Newton's method, which follows the slope of $V$ from the guess, lands within 0.000002 in a single step.
+
+Rung 3: $r_3=(0.039221+0.058360+0.063042)\div3=0.053541=\ln1.055$, the 3-year quote of 5.5%.
+
+![Scene 3. Each rung stands on the ones below it: one bill and two bonds give the whole curve to three years.](images/03-bootstrap-ladder.svg){fig-alt="Mia climbs a three-rung ladder held by Grandpa Ben while Leo asks why not solve the 3-year bond first. Rung 1: the bill at 96.1538 gives r1 = 3.92%. Rung 2: the 2-year bond at 100.0458 with a known coin worth 4.8077 gives f12 = 5.84% and r2 = 4.88%. Rung 3: the 3-year bond at 101.7020 with known coins worth 11.3491 gives a guess of 6.11% and, by halving the gap, f23 = 6.30% and r3 = 5.35%."}
+
+## Check it with the lab
+
+The lab [03-bootstrapping-from-bond-prices.py](labs/03-bootstrapping-from-bond-prices.py) builds the three prices from a known curve, forgets the curve, climbs the ladder back, checks every number on this page and prints `OK`. The leftover and the one-coin answer:
+
+```python
+def leftover(price, cashflows, times, grid, forwards):
+    """Price minus the coins the curve already explains, carried forward to t_k."""
+    t_k = grid[-1] if grid else 0.0
+    known = sum(cf * discount_factor(t, grid, forwards)
+                for cf, t in zip(cashflows, times) if t <= t_k)
+    return (price - known) / discount_factor(t_k, grid, forwards)
+
+
+def forward_from_one_coin(left, cashflow, tau):
+    """One unknown coin: left = cashflow * e^(-f tau), solved for f."""
+    return -log(left / cashflow) / tau
+```
+
+The straight-line guess and the halving solver for several new coins:
+
+```python
+def linear_guess(left, cashflows, taus):
+    """Several unknown coins, with e^(-x) replaced by the straight line 1 - x."""
+    weighted = sum(cf * tau for cf, tau in zip(cashflows, taus))
+    return (sum(cashflows) - left) / weighted
+
+
+def exact_forward(left, cashflows, taus, low=-1.0, high=1.0):
+    """Several unknown coins: halve the bracket until the coins are worth `left`."""
+    for _ in range(60):
+        middle = (low + high) / 2
+        value = sum(cf * exp(-middle * tau) for cf, tau in zip(cashflows, taus))
+        if value > left:      # coins still worth too much: the rate must be higher
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/03-bootstrapping-from-bond-prices.py
+OK
+```
+
+## Why one rung at a time is enough
+
+Each new bond brings exactly **one** new unknown. The flat-forward rule ties every date inside a leg to that leg's single forward, and all the earlier legs are already fixed. So the three price equations form a staircase:
+
+$$
+\begin{aligned}
+P_1 &= g_1(f_{0,1})\\
+P_2 &= g_2(f_{0,1},\,f_{1,2})\\
+P_3 &= g_3(f_{0,1},\,f_{1,2},\,f_{2,3})
+\end{aligned}
+$$
+
+**What the symbols mean:** $P_j$ is the dirty price of the $j$-th bond on the screen; $g_j$ means “price that bond's coins on the flat-forward curve”, as in @eq-split; the brackets list the forwards its coins touch.
+
+**Put in the numbers:** the first line has one unknown, and 96.1538 gives $f_{0,1}=0.039221$. With that known, the second line has one unknown, and 100.0458 gives $f_{1,2}=0.058360$. Then 101.7020 gives $f_{2,3}=0.063042$. The lab made the prices from $\ln1.04$, $\ln1.05$ and $\ln1.055$, and the climb returns them to twelve decimal places.
+
+Each line has exactly one answer, because $V(f)$ in @eq-solve only falls as $f$ rises (every coin is positive). That is why bisection cannot miss, and why the order matters: on its own, the 3-year bond is one equation with three unknowns.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Bootstrapping the clean price | Between coupon dates the price looks too low by the accrued interest, so the rate comes out too high | Use $MP+AC$ |
+| Solving the 3-year bond first | Its known coins need rates out to 2 years, which do not exist yet | Sort by maturity; climb one rung at a time |
+| Stopping at the straight-line guess | 6.11% instead of 6.30%; priced back at the guess, the bond costs 101.8742, 0.17 too much | Treat the guess as a start; solve until the price matches |
+| Pricing known coins with another interpolation than the curve's | The solved forward silently absorbs the mismatch | Use the same flat-forward rule when building and when pricing |
+| Two bonds maturing in the same leg | Two equations, one unknown: usually no exact fit | One bond per grid date, or fit a smooth curve instead |
+| Mixing borrowers on one curve | Sunny Bakery's credit spread leaks into the Town Hall curve | One curve per kind of borrower ([chapter 04](04-two-curves-and-one-spread.qmd)) |
+
+**Limits of the model.** Real bonds do not mature on neat yearly dates: the grid dates are wherever the chosen bonds mature, and every $t_i$ comes from the bond's calendar and day count. Prices carry bid–ask noise and liquidity effects, and an exact bootstrap passes through every wobble, so the forward curve can come out jagged. With many bonds of similar maturity, a smooth curve fitted by least squares (the Nelson–Siegel family is a common choice) often replaces the exact climb. The flat forward inside each leg is a modelling choice, not a market fact.
+
+## Memory card
+
+- Sort the bonds by maturity; each adds one leg and one unknown forward.
+- Leftover: $L=(MP+AC-PV_{\text{known}})/e^{-r_kt_k}$.
+- One new coin: $f=-\ln(L/CF_m)/(t_m-t_k)$.
+- Several new coins: guess $f\approx(\sum CF_i-L)/\sum CF_i(t_i-t_k)$, which is always low, then bisect or take a Newton step.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., Ch. 4 (the term structure, spot rates from bond prices). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapter on the structure of interest rates (bootstrapping spot rates from coupon bonds).
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: the bootstrap method).
+- Patrick S. Hagan and Graeme West (2006), “Interpolation Methods for Curve Construction”, *Applied Mathematical Finance* 13(2), 89–129 (bootstrapping together with the interpolation rule).
+- William H. Press, Saul A. Teukolsky, William T. Vetterling and Brian P. Flannery, *Numerical Recipes*, 3rd ed., Ch. 9 (bisection and Newton–Raphson root finding).
+- TreasuryDirect, “Treasury Bills” (bills are sold at a discount and pay their face value at maturity).
+
+[← Formula Stories](index.qmd) · [Next: Two Curves and One Spread →](04-two-curves-and-one-spread.qmd)

@@ -1,0 +1,105 @@
+---
+title: "Formula Stories — The Formulas Behind a Bond Fund's Numbers"
+description: "Fourteen illustrated stories that explain the formulas a bond fund's pricing and risk systems run every day, from continuous rates to value at risk."
+---
+
+# Every number on a bond fund's screen comes from a formula
+
+A bond fund's screens show a price, a spread, a duration, a set of key-rate risks, a tracking
+error and a value at risk for every holding. Each number comes from a formula that is short
+but packed tight: continuous rates, flat forwards, tents, pool factors, decay factors, the
+law of cosines. This section unpacks those formulas one at a time, as **stories with pictures**.
+
+Every chapter follows the same three friends through Maple Town, and every picture carries
+labels and real numbers, so you can follow the idea before you follow the algebra.
+
+![Scene 0. The cast of Maple Town: three borrowers, three friends and the Town Hall bond.](../illustrations/cast.svg){fig-alt="Town Hall, Sunny Bakery and River Bank stand above Mia, Leo and Grandpa Ben. A timeline shows the Town Hall bond paying 5 after one year and 105 after two years."}
+
+| Who | Plays | In finance terms |
+| --- | --- | --- |
+| **Mia** | runs the Acorn Bond Fund and does the sums | the portfolio manager and the analyst |
+| **Leo** | her ten-year-old brother, asks the naive question | you, on the first read |
+| **Grandpa Ben** | a retired bond trader, explains with analogies | the textbook intuition |
+| **Town Hall** | borrows by selling bonds | the government; its yields form the **Town Hall curve** (treasury curve) |
+| **Sunny Bakery** | borrows to buy ovens | a company; it pays a **credit spread** |
+| **River Bank** | lends to other banks | the banks; their rates form the **bank curve** (swap / OIS curve) |
+| **Currency booth** | swaps dollars for euros or yen | the FX market |
+
+**The running example.** The **Town Hall bond** pays coupon 5 after one year and coupon 5 plus
+face 100 after two years. The Town Hall curve quotes 4% for one year and 5% for two years. Most
+chapters start from this one bond, and the curve is extended when a story needs more dates
+(3-year 5.5%, 5-year 6%, 10-year 6.5%).
+
+## How every chapter is built
+
+1. **The story** — something happens in Maple Town that needs the formula.
+2. **Explain it like I'm ten** — one everyday analogy.
+3. **The formula, one piece at a time** — each step has the formula, *what the symbols mean*
+   and *put in the numbers*.
+4. **Check it with the lab** — a small Python file that recomputes every number on the page and
+   prints `OK`.
+5. **Why it is done this way**, **where people slip**, a **memory card** and textbook references.
+
+## The map
+
+### Part 1 · Build the curve
+
+| Chapter | The question it answers | Core formula |
+| --- | --- | --- |
+| [01 · Continuous compounding](01-continuous-compounding.qmd) | Why do pricing systems store rates as continuous rates? | $r=n\ln(1+R/n)$, $DF=e^{-rt}$ |
+| [02 · Forwards, par rates and flat forwards](02-forwards-par-rates-and-flat-forwards.qmd) | How do you read a rate for a date that is not on the curve? | $r_x x=r_{i-1}t_{i-1}+f(x-t_{i-1})$ |
+| [03 · Bootstrapping from bond prices](03-bootstrapping-from-bond-prices.qmd) | How do you get the curve out of real coupon bonds? | solve $f$ in price $=\sum CF\,e^{-r t}$ |
+
+### Part 2 · Price a bond and measure its rate risk
+
+| Chapter | The question it answers | Core formula |
+| --- | --- | --- |
+| [04 · Two curves and one spread](04-two-curves-and-one-spread.qmd) | How much extra does a riskier borrower pay, and what will the bond earn in 30 days? | $\sum CF\,e^{-(r+s)t}=P$ |
+| [05 · Bump and reprice](05-bump-and-reprice.qmd) | How far does the price move when rates move? | $D=(P_- - P_+)/(2hP)$ |
+| [06 · Key-rate tents](06-key-rate-tents.qmd) | Which part of the curve hurts the fund most? | $\sum_g KRD_g\approx D$ |
+
+### Part 3 · Cash flows that change shape
+
+| Chapter | The question it answers | Core formula |
+| --- | --- | --- |
+| [07 · Floaters and inflation-linked bonds](07-floaters-and-inflation-linkers.qmd) | How do you value a coupon you do not know yet? | $\max(\text{ref}+\text{spread},0)$, $I(t)/I(t_0)$ |
+| [08 · Sinkers, callables and mortgage pools](08-sinkers-callables-and-mbs.qmd) | What if the principal comes back early? | $V_i=V_0(1-CPR)^{t_i}$, WAL |
+
+### Part 4 · Agreements about later
+
+| Chapter | The question it answers | Core formula |
+| --- | --- | --- |
+| [09 · Bond futures and FX forwards](09-bond-futures-and-fx-forwards.qmd) | What is a fair price today for a trade that settles later? | $F=S\,DF_{\text{EUR}}/DF_{\text{USD}}$ |
+| [10 · Options on bonds and currencies](10-options-on-bonds-and-currencies.qmd) | What is the right, but not the duty, to trade worth? | Black (1976), Garman–Kohlhagen |
+
+### Part 5 · From one bond to the whole fund
+
+| Chapter | The question it answers | Core formula |
+| --- | --- | --- |
+| [11 · Fund exposure and look-through](11-fund-exposure-and-look-through.qmd) | What does the fund really own, futures and swaps included? | net and gross weights |
+| [12 · Factor exposures and returns](12-factor-exposures-and-returns.qmd) | Why did the fund move last month? | $\Delta P/P\approx\sum_k E_k R_k$ |
+| [13 · EWMA volatility and currency triangles](13-ewma-volatility-and-currency-triangles.qmd) | How bumpy is each factor, and how do they move together? | $w_i\propto\lambda^{n-i}$ |
+| [14 · Total risk, tracking error and VaR](14-total-risk-tracking-error-and-var.qmd) | How bumpy could next year be for the whole fund? | $\sqrt{12\,wECE^{\top}w^{\top}+wSw^{\top}}$ |
+
+## Before you start
+
+The stories assume you know what a bond price, a yield and a duration are. If not, read the
+[Fixed Income](../index.qmd) chapters first; each of them links to the matching story here
+under "Go deeper".
+
+The numbers in these chapters are **teaching numbers**. Real markets add day-count conventions,
+settlement lags, holiday calendars and calibrated model parameters, and every chapter's
+"Where people slip" section points out where.
+
+## Run every lab
+
+```bash
+for lab in finance/fixed-income/formula-stories/labs/*.py; do
+  python3 -I "$lab" || echo "FAILED: $lab"
+done
+```
+
+Each lab uses only Python's standard library and prints `OK` when every number on its page is
+right.
+
+[← Fixed Income](../index.qmd) · [Start: 01 · Continuous compounding →](01-continuous-compounding.qmd)

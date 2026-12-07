@@ -1,0 +1,223 @@
+---
+title: "Factor Exposures and Returns — Splitting a Price Move Into Causes"
+description: "How a risk model turns key-rate durations, spread duration and currency into exposures to a few shared factors, and splits a month's return into rates, spread, currency and issuer news."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+A holding's return is approximately $\sum_k E_k R_k+\varepsilon$: each **exposure** $E_k$ (how much of factor $k$ the holding behaves like) times that factor's **return** $R_k$, plus a **specific** return $\varepsilon$ that belongs to one issuer alone. Rates, spreads and currencies become exposures; the risk model only has to understand a handful of factors.
+:::
+
+## The story
+
+It is the end of the month. The Acorn Bond Fund is worth **\$10,000,000**: 80% sits in a Sunny Bakery bond and 20% in a one-month euro bill. Mia reads the monthly report aloud: the fund lost **\$87,636**, or 0.88%.
+
+“Whose fault was it?” asks Leo. “Somebody must have done something wrong.”
+
+“Nobody did one thing,” says Mia. “Four things happened at once.” She writes them down:
+
+- the **Town Hall curve rose**: the 2-year rate from 5.00% to 5.20%, the 5-year rate from 6.00% to 6.10%;
+- the **market spread widened**: River Bank's 10-year rate minus Town Hall's 10-year rate went from $6.80\%-6.50\%=0.30\%$ to 0.40%;
+- the **euro got stronger**: one euro cost 1.10 dollars at the start and 1.12 at the end;
+- the Maple Town paper reported that Sunny Bakery's big oven had broken: **news about one company only**.
+
+Mia's job is to give each cause its own bar, so that the bars add up to the loss.
+
+![Scene 1. Mia splits the month's loss into one bar per cause: rates, spread, currency and Sunny Bakery's own news.](images/12-why-we-lost.svg){fig-alt="Waterfall chart for the 10,000,000 dollar Acorn Fund. Rates cost 45,370 dollars, the wider spread 53,544 dollars, the stronger euro earned 36,364 dollars and Sunny Bakery's own news cost 25,086 dollars. The total is a loss of 87,636 dollars, or 0.88 percent. Leo asks whose fault it was; Mia answers that there are four causes."}
+
+To keep the story about **surprises**, every number in this chapter leaves out the interest the holdings earned during the month (their carry). Carry was known in advance; risk is about what was not. All exposures, betas and prices are made-up illustrative values.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Why did the lemonade stand earn less?
+
+Leo runs a lemonade stand. This week he earned less than last week. Why?
+
+- **The weather** was cold, so fewer people wanted lemonade. Every stand in town felt that. (That is like **rates**: they move every bond.)
+- **Sugar** got dearer. Every stand pays more, but Leo's very sweet recipe uses one and a half times as much sugar as a normal stand, so he feels it one and a half times as much. (That is the **spread** and its **beta**.)
+- His cousin paid him in **foreign coins**, and those coins became worth more. (That is **currency**.)
+- The neighbour's dog knocked over **one jug**. Only Leo's stand had that bad luck. (That is **specific** risk.)
+
+A risk model is a list of the “weathers” that everybody shares, plus a note of how strongly each stand feels each one.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — rates: turn key-rate durations into zero-coupon pieces
+
+The risk model's curve grid has just two points, 2 and 5 years. On that grid, [key-rate tents](06-key-rate-tents.qmd) give the Sunny Bakery bond a key-rate duration (KRD) of **1.5 at 2 years** and **3.0 at 5 years**. Multiply and divide each term by the grid point's maturity:
+
+$$
+\frac{\Delta P}{P}\approx-\sum_g KRD_g\,\Delta r_g
+=\sum_g \underbrace{\frac{KRD_g}{m_g}}_{E_g}\;\underbrace{\left(-m_g\,\Delta r_g\right)}_{\approx R_g}
+$$ {#eq-rate-exposure}
+
+**What the symbols mean:**
+
+- $\Delta P/P$ is the bond's return caused by the rate moves;
+- $g$ is a grid point of the curve (here 2 years and 5 years), and $m_g$ is its maturity in years;
+- $KRD_g$ is the key-rate duration at $g$, measured against **continuous** zero rates as in [bump and reprice](05-bump-and-reprice.qmd);
+- $\Delta r_g$ is the change in the continuous zero rate at $g$;
+- $E_g=KRD_g/m_g$ is the **exposure**: how many zero-coupon bonds of maturity $m_g$ the bond behaves like;
+- $R_g$ is the return of that zero-coupon bond, the **factor return**.
+
+Why divide by $m_g$? A zero-coupon bond that matures at $m_g$ costs $e^{-r m_g}$, so its own duration is exactly $m_g$: its return is about $-m_g\,\Delta r_g$. To copy a sensitivity of $KRD_g$ you need $KRD_g/m_g$ of those zeros.
+
+**Put in the numbers:** $E_2=1.5\div2=$ **0.75** and $E_5=3.0\div5=$ **0.60**. The bond reacts to rates like 0.75 of a 2-year zero plus 0.60 of a 5-year zero (Scene 2). The pieces add to 1.35, not 1: an exposure copies how the price **reacts**, not how much cash the bond pays.
+
+### Step 2 — the factor return: what a zero-coupon bond did this month
+
+$$
+R_g=\frac{(1+y_{g,t})^{-m_g}}{(1+y_{g,t-1})^{-m_g}}-1=e^{-m_g\,\Delta r_g}-1\approx-m_g\,\Delta r_g
+$$ {#eq-zero-return}
+
+**What the symbols mean:** $y_{g,t}$ is the Town Hall zero rate for maturity $m_g$, quoted once a year, at the end of month $t$; $t-1$ is the end of the month before; $(1+y)^{-m}$ is the price of a zero paying 1 after $m$ years ([continuous compounding](01-continuous-compounding.qmd)); $\Delta r_g=\ln(1+y_{g,t})-\ln(1+y_{g,t-1})$ is the same move written as a continuous rate; the last step uses $e^{x}\approx1+x$ for small $x$.
+
+**Put in the numbers:**
+
+| Grid point | Rate move | Exact $R_g$ | Shortcut $-m_g\,\Delta r_g$ |
+|---|---|---:|---:|
+| 2 years | 5.00% → 5.20% | $(1.05/1.052)^{2}-1=-0.3799\%$ | $\Delta r_2=\ln(1.052/1.05)=0.1903\%$, so $-0.3806\%$ |
+| 5 years | 6.00% → 6.10% | $(1.06/1.061)^{5}-1=-0.4704\%$ | $\Delta r_5=\ln(1.061/1.06)=0.0943\%$, so $-0.4715\%$ |
+
+The rates part of the Bakery bond's return is
+
+$0.75\times(-0.3799\%)+0.60\times(-0.4704\%)=-0.2849\%-0.2822\%=$ **−0.5671%**.
+
+The KRDs on their own give $-(1.5\times0.1903\%+3.0\times0.0943\%)=-0.5683\%$. The 0.0012% gap is convexity: the exact zero returns curve, the straight-line shortcut does not.
+
+Careful with the shortcut: $-2\times0.20\%=-0.40\%$ uses the change in the **yearly quote** and is 5% too big. A 0.20% move in a yearly rate near 5% is only a 0.1903% move in the continuous rate. The KRD and the rate change must use the same convention.
+
+![Scene 2. Grandpa Ben turns each key-rate duration into a slice of a zero-coupon bond; Mia adds the slices' losses.](images/12-zero-bond-pieces.svg){fig-alt="A maturity road with poles at 2 and 5 years. Above the 2-year pole a block is 0.75 full: KRD 1.5 divided by 2. Above the 5-year pole a block is 0.60 full: KRD 3.0 divided by 5. The 2-year rate rises from 5.00 to 5.20 percent, so the 2-year zero returns minus 0.38 percent; the 5-year rate rises from 6.00 to 6.10 percent, so the 5-year zero returns minus 0.47 percent. The pieces lose 0.285 and 0.282 percent, minus 0.567 percent in total."}
+
+Why build the model on **zero-coupon returns** rather than on rate changes? Because a zero's return is a real, tradable return. A risk model can collect years of them and measure how much they wobble and how they wobble together ([chapter 13](13-ewma-volatility-and-currency-triangles.qmd)). The RiskMetrics Technical Document (1996) maps every cash flow onto such zero-coupon “vertices” for the same reason.
+
+### Step 3 — spread: one market spread, scaled by a beta
+
+$$
+\frac{\Delta P}{P}\approx-SD\,\Delta s_{\text{bond}}=-SD\,\beta\,\Delta s_{\text{mkt}}
+=\underbrace{SD\,\beta}_{E_S}\;\underbrace{\left(-\Delta s_{\text{mkt}}\right)}_{R_S}
+$$ {#eq-spread-exposure}
+
+**What the symbols mean:**
+
+- $SD$ is the **spread duration**: when the bond's spread rises by $\Delta s$, its price falls by about $SD\times\Delta s$. Every cash flow of a fixed-coupon bond is discounted at the Town Hall rate plus the spread, so a spread move acts like a parallel rate move and $SD$ equals the sum of the KRDs;
+- $\Delta s_{\text{bond}}$ is the change in the bond's own spread over the Town Hall curve;
+- $\Delta s_{\text{mkt}}$ is the change in one **market spread** shared by all borrowers: here the bank curve minus the Town Hall curve at 10 years (the 10-year swap spread; see [two curves and one spread](04-two-curves-and-one-spread.qmd));
+- $\beta$ is the **spread beta**: how far this issuer's spread moves when the market spread moves by one;
+- $E_S$ is the spread exposure and $R_S$ the spread factor's return.
+
+**Put in the numbers:** $SD=1.5+3.0=4.5$. Sunny Bakery's beta is $\beta=1.5$ (made up; on the same illustrative scale Town Hall has 0 and a sturdier company 0.8). The market spread widened by 0.10%, so the Bakery's spread widened $1.5\times0.10\%=0.15\%$ (Scene 3). The exposure is $E_S=4.5\times1.5=$ **6.75**, and the shortcut loss is $-4.5\times0.15\%=-0.675\%$.
+
+Like the zeros in Step 2, the spread factor is measured as a return:
+
+$$
+R_S=\frac{1}{10}\left[\frac{(1+s_t)^{-10}}{(1+s_{t-1})^{-10}}-1\right]\approx-\Delta s_{\text{mkt}}
+$$ {#eq-spread-return}
+
+**What the symbols mean:** $s_t$ is the 10-year market spread at the end of month $t$; the bracket is the return of a 10-year zero-coupon bond whose only “rate” is the spread; dividing by its maturity, 10, turns it into a return **per year of spread duration**, so it can be multiplied by $E_S$.
+
+**Put in the numbers:** $R_S=\left[(1.003/1.004)^{10}-1\right]\div10=$ **−0.0992%**, close to $-\Delta s_{\text{mkt}}=-0.10\%$. The spread part of the Bakery bond's return is $6.75\times(-0.0992\%)=$ **−0.6693%**.
+
+![Scene 3. One market pull, three springs: each borrower's spread stretches by its beta.](images/12-spread-springs.svg){fig-alt="Three springs hang from one beam and feel the same pull. Town Hall's spring has beta 0 and does not move. The market spread, bank minus Town Hall at 10 years, stretches from 0.30 to 0.40 percent. Sunny Bakery's spring, beta 1.5, stretches 0.15 percent. Mia's card: exposure 4.5 times 1.5 equals 6.75, factor return minus 0.099 percent, spread part minus 0.669 percent of the bond."}
+
+### Step 4 — currency: exposure 1 to the bond's own money
+
+$$
+P_{\text{USD}}=P_{\text{EUR}}\times f
+\quad\Longrightarrow\quad
+\frac{\Delta P_{\text{USD}}}{P_{\text{USD}}}\approx\frac{\Delta P_{\text{EUR}}}{P_{\text{EUR}}}+1\times R_F,
+\qquad R_F=\frac{f_t}{f_{t-1}}-1
+$$ {#eq-currency-exposure}
+
+**What the symbols mean:** $f$ is the EUR/USD rate, the number of dollars one euro costs; $P_{\text{EUR}}$ is the holding's price in euros and $P_{\text{USD}}$ its value in the fund's home dollars; $R_F$ is the currency factor's return. A euro holding has exposure **1** to EUR/USD and 0 to every other currency. The exact return is $(1+\text{euro return})(1+R_F)-1$; the cross term is tiny for one month.
+
+**Put in the numbers:** $R_F=1.12\div1.10-1=$ **+1.8182%**. The one-month euro bill hardly feels rates (it is repaid in a month), so in dollars it gained 1.8182%. A [currency hedge](09-bond-futures-and-fx-forwards.qmd) would add an exposure of $-H$ to the same factor.
+
+### Step 5 — what is left is specific risk
+
+$$
+R_i=\sum_k E_{ik}\,R_k+\varepsilon_i
+$$ {#eq-factor-model}
+
+**What the symbols mean:** $R_i$ is the return of holding $i$; $k$ runs over the factors (2-year zero, 5-year zero, market spread, EUR/USD); $E_{ik}$ is holding $i$'s exposure to factor $k$; $\varepsilon_i$ is the **specific return**: news about holding $i$'s issuer that no shared factor explains.
+
+**Put in the numbers:** the Bakery bond's price fell from 100.00 to 98.45, a return of −1.55%. The factors explain $-0.5671\%-0.6693\%=-1.2364\%$, so the broken oven cost $\varepsilon=-1.55\%-(-1.2364\%)=$ **−0.3136%**. Weighting by the fund's holdings:
+
+| Cause | Calculation | Share of the fund | On \$10,000,000 |
+|---|---|---:|---:|
+| Rates | $0.8\times(-0.5671\%)$ | −0.4537% | −\$45,370 |
+| Spread | $0.8\times(-0.6693\%)$ | −0.5354% | −\$53,544 |
+| Currency | $0.2\times(+1.8182\%)$ | +0.3636% | +\$36,364 |
+| Specific | $0.8\times(-0.3136\%)$ | −0.2509% | −\$25,086 |
+| **Total** | $0.8\times(-1.55\%)+0.2\times1.8182\%$ | **−0.8764%** | **−\$87,636** |
+
+These are the bars of Scene 1. [Chapter 14](14-total-risk-tracking-error-and-var.qmd) gives specific risk its own yearly volatility (2.5% for the Bakery bond, made up). Two bonds of the **same** issuer share the same news, so their specific returns are strongly correlated (for example 0.9, made up); bonds of different issuers are usually treated as independent.
+
+## Check it with the lab
+
+The lab [12-factor-exposures-and-returns.py](labs/12-factor-exposures-and-returns.py) checks every number on this page and prints `OK`. The exposures and factor returns are one line each:
+
+```python
+def rate_exposure(key_rate_duration, years):
+    """How many zero-coupon bonds of maturity `years` the bond behaves like."""
+    return key_rate_duration / years
+
+
+def zero_return(rate_before, rate_after, years):
+    """Return of a zero-coupon bond when its yearly rate moves."""
+    return (1 + rate_after) ** -years / (1 + rate_before) ** -years - 1
+```
+
+```python
+def spread_factor_return(spread_before, spread_after, years=10):
+    """The market spread's 10-year zero return, per year of spread duration."""
+    return zero_return(spread_before, spread_after, years) / years
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/12-factor-exposures-and-returns.py
+OK
+```
+
+## Why a few shared factors are enough
+
+A bond's price depends on many inputs, but over one month each input moves only a little. For small moves the price change is the sum of “sensitivity × move” for each input; that is all @eq-factor-model says. The pay-off comes when a fund owns many bonds. To combine bond returns directly, a risk model would need the correlation of every pair of bonds. With shared factors it only needs the factors' volatilities and correlations:
+
+$$
+\underbrace{\frac{N(N-1)}{2}}_{\text{pairs of bonds}}
+\qquad\text{versus}\qquad
+\underbrace{\frac{K(K+1)}{2}}_{\text{factor variances and covariances}}
+$$
+
+**What the symbols mean:** $N$ is the number of bonds in the fund; $K$ is the number of factors; a factor model replaces the $N\times N$ table of bond correlations by a $K\times K$ factor table plus one specific risk per bond.
+
+**Put in the numbers:** 500 bonds have $500\times499\div2=124{,}750$ pairs. Four factors need $4\times5\div2=10$ numbers. Fewer numbers can be estimated far more reliably from the same history.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Using the change in a yearly quote with KRDs measured on continuous rates | The 2-year zero shows −0.40% instead of −0.38%: 5% too much | Convert first, $\Delta r=\ln\frac{1+y_t}{1+y_{t-1}}$, or use the exact zero return |
+| Using the KRD itself as the exposure to a zero-return factor | Risk 2 times too big at 2 years, 5 times at 5 years | Divide by maturity: $E_g=KRD_g/m_g$ |
+| Forgetting the spread beta | The Bakery's spread exposure is 4.5 instead of 6.75 | $E_S=SD\times\beta$ |
+| Treating two bonds of one issuer as independent | Specific risk of a concentrated position is understated | Correlate the specific returns of the same issuer |
+| Letting the residual absorb carry and pricing noise | “Specific” losses that are really timing or stale prices | Remove carry first; check prices before blaming the issuer |
+
+**Limits of the model.** The split is first-order: large moves need convexity, and bonds with options (callables, mortgage-backed bonds) need full repricing ([bump and reprice](05-bump-and-reprice.qmd), [sinkers, callables and MBS](08-sinkers-callables-and-mbs.qmd)). Two grid points cannot copy every bend of the curve. A beta is estimated from history and tends to rise in a crisis. Carry and roll-down are left out here; see [carry and roll-down](../12-carry-and-roll-down.qmd).
+
+## Memory card
+
+- Rates: $E_g=KRD_g/m_g$ zeros, factor return $R_g=(1+y_t)^{-m}/(1+y_{t-1})^{-m}-1\approx-m\,\Delta r$.
+- Spread: $E_S=SD\times\beta$, factor return $R_S\approx-\Delta s_{\text{mkt}}$.
+- Currency: exposure 1 to the holding's own currency, $R_F=f_t/f_{t-1}-1$.
+- $R_i=\sum_k E_{ik}R_k+\varepsilon_i$: what no factor explains is the issuer's own news.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., chapter “Fixed-Income Securities” (duration) and chapter “Models and Data” (factor models). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapter on multi-factor fixed-income risk models.
+- *RiskMetrics — Technical Document*, 4th ed. (1996): mapping cash flows onto zero-coupon vertices.
+- John C. Hull, *Options, Futures, and Other Derivatives*, the chapter on value at risk (cash-flow mapping).
+
+[← Formula Stories](index.qmd) · [Next: EWMA Volatility and Currency Triangles →](13-ewma-volatility-and-currency-triangles.qmd)

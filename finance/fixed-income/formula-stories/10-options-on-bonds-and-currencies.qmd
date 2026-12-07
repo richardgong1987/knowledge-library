@@ -1,0 +1,221 @@
+---
+title: "Options on Bonds and Currencies — Tickets You Don't Have to Use"
+description: "How Black's 1976 formula prices a call or a put on a bond's forward clean price, why delta is N(d1), and how Garman–Kohlhagen puts a currency option through the same machine."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Carry today's dirty price to the expiry day, take off the accrued interest, and put that forward clean price $F$ into Black's formula: a call is worth $e^{-r_et_e}\,[F\,N(d_1)-K\,N(d_2)]$. A currency option is the same formula with the currency forward in place of $F$.
+:::
+
+## The story
+
+Leo has saved up and wants to own a Town Hall bond, but not yet. Mia offers him a **ticket**: “In six months you *may* buy one Town Hall bond from me for a clean price of 100. You don't have to.”
+
+If the bond's clean price is 101.20 on that day, Leo uses the ticket, buys at 100, and is 1.20 better off. If it is 98.50, he throws the ticket away and loses nothing more. Mia asks 0.62 for the ticket.
+
+“Why pay for a ticket I might throw away?” asks Leo. “The forward price says the bond will be 99.53 in six months. That is below 100. The ticket is worth nothing!”
+
+Grandpa Ben shakes his head. “99.53 is the *average* guess, not a promise. It is worth something today, because tomorrow is uncertain. And the more uncertain tomorrow is, the more it is worth.”
+
+![Scene 1. On expiry day the ticket pays max(clean − 100, 0). Today, at a forward clean price of 99.53, it is still worth 0.62.](images/10-ticket-hockey-stick.svg){fig-alt="A hockey-stick line: the ticket pays 0 for clean prices up to the strike of 100 and clean minus 100 above it, for example 1.20 at 101.20. A teal curve of today's values lies above the stick. At the forward clean price 99.53 the ticket would pay 0, yet it is worth 0.62 today."}
+
+The ticket is a **call option** on the bond. Mia's fund also owns Town Hall bonds, and she can buy the opposite ticket, a **put**, that lets her *sell* at 100: insurance against a fall. And in six months the fund must pay 1,000,000 euros for a euro bond, so she looks at a third ticket at the currency booth: the right to buy euros at 1.10 dollars each.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A ticket can only win
+
+Imagine a ticket that lets you buy a football card for 100 marbles next month. If the card is then worth 120, you use the ticket and gain 20. If the card is worth 80, you keep your marbles and tear the ticket up. The ticket never makes you lose more than you paid for it, so a wild, unpredictable month is good news for its owner: big ups help, big downs don't hurt.
+
+One of the oldest option stories is in Aristotle's *Politics* (Book I): Thales of Miletus paid small deposits in winter for the right to use the olive presses at harvest time. The harvest was large, presses were in demand, and his rights became valuable.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — carry today's price to the expiry day
+
+The ticket is used in six months, so it needs the bond's price *for* six months from now, agreed today: the **forward price**. Anyone can make it themselves: borrow, buy the bond now, hold it, deliver it on the day. What that costs is the forward price:
+
+$$
+FP=\frac{P_{\text{dirty}}-\sum_{t_i<t_e} CF_i\,e^{-r_i t_i}}{e^{-r_e t_e}}
+$$ {#eq-forward-price}
+
+**What the symbols mean:**
+
+- $FP$ is the forward **dirty** price: what the bond, with its accrued interest, costs on the expiry day if agreed today;
+- $P_{\text{dirty}}$ is today's dirty price;
+- the sum runs over the coupons paid **before** expiry: they go to today's owner, not to the ticket holder, so they come off. $CF_i$ is such a coupon, paid after $t_i$ years, and $r_i$ is its continuous rate;
+- $t_e$ is the time from today to expiry in years (if today is $t_p$, read $t_e-t_p$), and $r_e$ is the continuous rate for that wait; dividing by $e^{-r_et_e}$ grows money from today to expiry.
+
+**Put in the numbers:** today the Town Hall bond has just paid a coupon, so its accrued interest is 0 and $P_{\text{dirty}}=100.0458$ ([chapter 01](01-continuous-compounding.qmd)). The next coupon, the 5 at year 1, comes *after* expiry, so the sum is empty. The Town Hall curve's shortest quote is one year; with flat forwards ([chapter 02](02-forwards-par-rates-and-flat-forwards.qmd)) the continuous rate before year 1 is $r_1=0.039221$, so $e^{-0.039221\times0.5}=0.980581$. Then $FP=100.0458/0.980581=102.0271$. In other words, the forward price is what the coins still to come are worth on expiry day: $(4.807692+95.238095)/0.980581=102.0271$. Holding the bond for six months costs $102.0271-100.0458=1.9813$ of interest.
+
+The ticket's strike is a **clean** price, so take off the interest accrued by expiry, half of the yearly coupon 5: $AC_e=5\times0.5=2.50$, and the forward clean price is $FP-AC_e=99.5271$ (Scene 2, top belt).
+
+### Step 2 — Black's formula on the forward clean price
+
+Fischer Black (1976) priced options on anything that has a forward price. Write $F=FP-AC_e$ for short:
+
+$$
+\begin{aligned}
+\text{Call}&=e^{-r_e t_e}\big[F\,N(d_1)-K\,N(d_2)\big],\qquad
+\text{Put}=e^{-r_e t_e}\big[K\,N(-d_2)-F\,N(-d_1)\big],\\
+d_1&=\frac{\ln(F/K)+\sigma^2 t_e/2}{\sigma\sqrt{t_e}},\qquad d_2=d_1-\sigma\sqrt{t_e}
+\end{aligned}
+$$ {#eq-black}
+
+**What the symbols mean:**
+
+- $F=FP-AC_e$ is the forward clean price, and $K$ is the strike, also clean;
+- $\sigma$ is the **price volatility**: how much the bond's price typically wobbles in a year, as a decimal (3% is $0.03$); $\sigma\sqrt{t_e}$ is the wobble over the option's life;
+- $N(x)$ is the share of a standard bell curve to the left of $x$ (`NormalDist().cdf` in Python), so $N(-x)=1-N(x)$;
+- $N(d_2)$ is the chance, *in the pricing model*, that the call ends up used. It is a risk-neutral probability, not a forecast of what will happen;
+- $e^{-r_et_e}$ shrinks the payment, which happens at expiry, back to today.
+
+**Put in the numbers:** $F=99.5271$, $K=100$, $\sigma=0.03$, $t_e=0.5$, $e^{-r_et_e}=0.980581$.
+
+| Piece | Calculation | Value |
+|---|---|---:|
+| wobble over six months | $0.03\times\sqrt{0.5}$ | 0.021213 |
+| how far from the strike | $\ln(99.5271/100)$ | −0.004740 |
+| $d_1$ | $(-0.004740+0.000225)/0.021213$ | −0.2129 |
+| $d_2$ | $-0.2129-0.0212$ | −0.2341 |
+| $N(d_1)$, $N(d_2)$ | bell-curve areas (from software) | 0.415719, 0.407465 |
+| Call | $0.980581\times(99.5271\times0.415719-100\times0.407465)$ | **0.6166** |
+| Put | $0.980581\times(100\times0.592535-99.5271\times0.584281)$ | **1.0803** |
+
+The put is dearer because the forward clean price, 99.53, is already below the strike. Check with **put–call parity**, $\text{Call}-\text{Put}=e^{-r_et_e}(F-K)$: $0.6166-1.0803=-0.4637=0.980581\times(99.5271-100)$.
+
+![Scene 2. Each belt turns a price for today into a price for the expiry day; the same Black machine then prices both tickets.](images/10-forward-conveyor.svg){fig-alt="Top belt: today's dirty price 100.0458, minus coupons before expiry (none), divided by 0.9806 gives the forward dirty price 102.0271, minus accrued 2.50 gives the forward clean price 99.5271. Bottom belt: spot 1.1000 dollars per euro times e to the 0.0075 gives the forward 1.1083. The Black machine prices the bond call at 0.6166, the put at 1.0803 and the euro call at 0.0287 dollars per euro."}
+
+### Step 3 — on expiry day, only the clean price matters
+
+$$
+\text{Call}_{t_e}=\max\big(P_{\text{clean},t_e}-K,\;0\big),\qquad
+\text{Put}_{t_e}=\max\big(K-P_{\text{clean},t_e},\;0\big)
+$$ {#eq-payoff}
+
+**What the symbols mean:** $P_{\text{clean},t_e}$ is the bond's clean price on expiry day; $\max(a,0)$ keeps $a$ if it is positive and gives 0 otherwise: the owner uses a ticket only when it helps.
+
+**Put in the numbers:** at a clean price of 101.20 the call pays $101.20-100=1.20$ and the put 0; at 98.50 the call pays 0 and the put $100-98.50=1.50$. A buyer always pays the clean price *plus* the accrued 2.50 and gets that 2.50 back with the next coupon, so the accrued interest cancels and only clean minus strike is left. That is why Step 1 took it off.
+
+### Step 4 — delta: how fast the ticket moves with the bond
+
+$$
+\Delta_{\text{call}}=N(d_1),\qquad \Delta_{\text{put}}=N(d_1)-1
+$$ {#eq-delta}
+
+**What the symbols mean:** $\Delta$ (“delta”) is the change in the ticket's value when **today's** bond price rises by 1, with the curve and $\sigma$ held still. It is the slope of the value curve in Scene 3.
+
+**Put in the numbers:** $\Delta_{\text{call}}=N(d_1)=0.4157$ and $\Delta_{\text{put}}=0.4157-1=-0.5843$. If the bond rises by 1.00 today, the call gains about 0.42 and the put loses about 0.58. Why exactly $N(d_1)$: a rise of 1 today lifts the forward by $1/0.980581$, Black's call moves by $0.980581\times N(d_1)$ per unit of forward, and the two factors cancel. The lab checks this by nudging the price up and down by 0.01. Mia, who sold Leo the call, can stay balanced by holding 0.4157 bonds for each bond the ticket covers ([delta hedging](../../derivatives/04-delta-hedging-and-replication.qmd)).
+
+![Scene 3. Left: the fan of possible clean prices in six months. Right: the call's value against today's bond price; its slope is delta.](images/10-price-fan-and-delta.svg){fig-alt="Left: a purple fan opens from the forward clean price 99.53; with 3% volatility one standard deviation spans 97.42 to 101.64 and two span 95.37 to 103.82; the ticket pays only above 100. Doubling volatility to 6% raises the call from 0.62 to 1.43. Right: the call value curve with a tangent at today's price 100.05; its slope is delta, 0.416, so plus 1.00 in the bond gives plus 0.42."}
+
+### Step 5 — when volatility is only known at a few dates
+
+Volatility is usually quoted for a grid of expiries. In between, draw a straight line:
+
+$$
+\sigma(t)=\sigma_-+(\sigma_+-\sigma_-)\,\frac{t-t_-}{t_+-t_-}
+$$ {#eq-vol-interp}
+
+**What the symbols mean:** $t_-$ and $t_+$ are the grid dates just before and after the option's expiry $t$; $\sigma_-$ and $\sigma_+$ are the volatilities quoted there.
+
+**Put in the numbers:** with illustrative quotes of 2.5% at three months and 4.0% at one year, $\sigma(0.5)=0.025+0.015\times(0.5-0.25)/(1-0.25)=0.030$: the 3% used above. Some systems draw the line through the total variance $\sigma^2t$ instead, which gives 3.57% here; say which one you use.
+
+### Step 6 — the same machine for currencies (Garman–Kohlhagen)
+
+A currency has a forward price too ([chapter 09](09-bond-futures-and-fx-forwards.qmd)), so Garman and Kohlhagen (1983) could use Black's machine unchanged:
+
+$$
+\begin{aligned}
+F&=S\,\frac{DF_{\text{EUR}}(T)}{DF_{\text{USD}}(T)},\qquad
+\text{Call}=DF_{\text{USD}}(T)\big[F\,N(d_1)-K\,N(d_2)\big],\\
+d_1&=\frac{\ln(F/K)+\sigma^2T/2}{\sigma\sqrt T},\qquad d_2=d_1-\sigma\sqrt T
+\end{aligned}
+$$ {#eq-garman-kohlhagen}
+
+**What the symbols mean:** $S$ is today's spot rate in dollars per euro; $DF_{\text{EUR}}(T)$ and $DF_{\text{USD}}(T)$ are discount factors for the two currencies; $F$ is the forward rate; $K$ is the strike, also in dollars per euro; $\sigma$ is the currency's yearly volatility; $T$ is the time to expiry. The call is the right to buy euros at $K$, which is the same ticket as the right to sell dollars: a EUR call is a USD put.
+
+**Put in the numbers:** chapter 09's rates are $r_{\text{USD}}=4\%$ and $r_{\text{EUR}}=2.5\%$ (continuous) with $S=1.10$ and $T=0.5$, so $DF_{\text{USD}}=0.980199$, $DF_{\text{EUR}}=0.987578$ and $F=1.10\times e^{0.0075}=1.108281$. With $K=1.10$ and $\sigma=0.08$: $\sigma\sqrt T=0.056569$, $\ln(F/K)=0.0075$, $d_1=(0.0075+0.0016)/0.056569=0.1609$, $d_2=0.1043$, $N(d_1)=0.563901$, $N(d_2)=0.541534$. The call costs $0.980199\times(1.108281\times0.563901-1.10\times0.541534)=0.028694$ dollars per euro, or **28,694 dollars** to cap the cost of 1,000,000 euros at 1,100,000 dollars. The EUR put costs 0.020577 (20,577 dollars), and parity holds: $0.028694-0.020577=0.980199\times(1.108281-1.10)$.
+
+## Check it with the lab
+
+The lab [10-options-on-bonds-and-currencies.py](labs/10-options-on-bonds-and-currencies.py) checks every number on this page and prints `OK`. The forward price and Black's formula are a few lines each:
+
+```python
+def forward_dirty_price(dirty_price, coupons_before_expiry, expiry_rate, expiry):
+    """Carry today's dirty price to expiry: take off earlier coupons, then grow."""
+    income = sum(cf * exp(-r * t) for cf, r, t in coupons_before_expiry)
+    return (dirty_price - income) / exp(-expiry_rate * expiry)
+
+
+def black_d1_d2(forward, strike, vol, expiry):
+    """The two cut-offs on the bell curve used by Black's formula."""
+    spread = vol * sqrt(expiry)
+    d1 = (log(forward / strike) + vol ** 2 * expiry / 2) / spread
+    return d1, d1 - spread
+
+
+def black_call(forward, strike, vol, expiry, discount):
+    """Today's value of the right to buy at `strike`; `forward` is the forward price."""
+    d1, d2 = black_d1_d2(forward, strike, vol, expiry)
+    return discount * (forward * N(d1) - strike * N(d2))
+```
+
+The currency ticket goes through the same `black_call`; only the forward and the discount factor change:
+
+```python
+    fx_call = black_call(fx_fwd, fx_strike, fx_vol, years, df_usd)
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/10-options-on-bonds-and-currencies.py
+OK
+```
+
+## Why uncertainty makes the ticket valuable
+
+Suppose the clean price in six months could only be one of two values, equally likely, centred on the forward 99.5271. The ticket's value is the average of what it pays:
+
+$$
+\text{average payoff}=\tfrac12\max(F+g-K,\,0)+\tfrac12\max(F-g-K,\,0)
+$$
+
+**What the symbols mean:** $F$ is the forward clean price, the fair average guess, since anyone can lock it in today; $g$ is how far the two outcomes sit from it, so a larger $g$ means a more uncertain future; $K$ is the strike.
+
+**Put in the numbers:** with no uncertainty ($g=0$) the ticket pays $\max(99.5271-100,0)=0$. With $g=1$: $\tfrac12\times0.5271+\tfrac12\times0=0.2635$. With $g=2$: $\tfrac12\times1.5271=0.7635$. Spreading the outcomes adds upside but no downside, because the downside is cut off at 0. That is Ben's rule.
+
+Black's formula does the same averaging over a whole fan of outcomes instead of two. If, in the pricing model, the expiry price $X$ is lognormal with average $F$ and wobble $\sigma\sqrt{t_e}$, then the average of $\max(X-K,0)$ is exactly $F\,N(d_1)-K\,N(d_2)$: $N(d_2)$ is the chance that $X>K$, and $F\,N(d_1)$ is what $X$ contributes from those outcomes alone (each value times its chance). Discounting by $e^{-r_et_e}$ brings it to today. Doubling $\sigma$ to 6% doubles the fan and lifts the call from 0.6166 to 1.4341 (Scene 3). And because $\max(X-K,0)-\max(K-X,0)=X-K$ for every $X$, a call minus a put is a plain forward, which is why parity holds with no model at all.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Putting the dirty forward 102.0271 against the clean strike 100 | The call looks deep in the money: 2.1815 instead of 0.6166 | Compare clean with clean: subtract $AC_e$ first |
+| Putting today's price into Black's formula | Ignores the 1.9813 cost of holding the bond and any coupons before expiry | Carry the price to expiry with @eq-forward-price |
+| Mixing the clean and dirty conventions | Hull's version uses the dirty forward against the dirty strike $100+2.50$; with the same $\sigma=3\%$ it gives 0.6368, not 0.6166 | Both are fine; the volatility must belong to the same price |
+| Using a yield volatility as a price volatility | A 3% wobble in the *yield* is not a 3% wobble in the price | Convert: price volatility ≈ modified duration × yield × yield volatility |
+| Reading $N(d_2)$ as a forecast | It is a risk-neutral probability inside the price, not the real chance | Keep pricing probabilities and observed frequencies apart |
+| Flipping the currency quote | A strike in euros per dollar against a forward in dollars per euro is nonsense | Write the units on every rate; a EUR call is a USD put |
+
+**Limits of the model.** Black assumes the forward price is lognormal with one constant $\sigma$. A bond is pulled towards 100 as it nears maturity, so its price wobble shrinks over time: the model suits short options on long bonds and fails for long options on short bonds, where a model of the whole curve is needed. It prices European tickets, used only on the last day; the call rights inside [callable bonds](08-sinkers-callables-and-mbs.qmd) can be used on many days and need a rate tree. Here the six-month rate came from the Town Hall curve by flat extrapolation; in practice the forward price of a bond is set by the repo rate at which it can be financed.
+
+## Memory card
+
+- Forward first: $FP=(P_{\text{dirty}}-\text{PV of coupons before expiry})/e^{-r_et_e}$, then subtract the accrued interest at expiry.
+- Black: $\text{Call}=e^{-r_et_e}[F\,N(d_1)-K\,N(d_2)]$, and $\text{Call}-\text{Put}=e^{-r_et_e}(F-K)$.
+- Delta: $N(d_1)$ for a call, $N(d_1)-1$ for a put.
+- More uncertainty, dearer ticket: $\sigma$ 3% gives 0.62, 6% gives 1.43.
+- Currencies: $F=S\,DF_{\text{foreign}}/DF_{\text{home}}$, then the same machine (Garman–Kohlhagen).
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., Ch. 14 (basic options theory) and Ch. 16 (interest-rate derivatives). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Ch. 6 (full and clean prices, accrued interest).
+- John C. Hull, *Options, Futures, and Other Derivatives*, chapters on Black's model (“Interest Rate Derivatives: The Standard Market Models”: European bond options and the forward bond price) and on currency options.
+- Fischer Black (1976), “The pricing of commodity contracts”, *Journal of Financial Economics* 3, 167–179.
+- Mark B. Garman and Steven W. Kohlhagen (1983), “Foreign currency option values”, *Journal of International Money and Finance* 2, 231–237.
+- Aristotle, *Politics*, Book I (Thales and the olive presses).
+
+[← Formula Stories](index.qmd) · [Next: Fund Exposure and Look-Through →](11-fund-exposure-and-look-through.qmd)

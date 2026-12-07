@@ -1,0 +1,216 @@
+---
+title: "Bump and Reprice — Poke the Curve, Watch the Price Wobble"
+description: "Effective duration and convexity from two repricings, basis-point values and the ×10 rule, the analytic check for fixed cash flows, and why a floater's rate duration and spread duration differ."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Reprice the bond with every rate moved down and then up by $h$: $D=\frac{P_{-h}-P_{+h}}{2hP_0}$ measures how steeply the price falls, $C=\frac{P_{+h}+P_{-h}-2P_0}{h^2P_0}$ how much that fall bends, and together $\frac{\Delta P}{P}\approx-D\,\Delta r+\frac{C}{2}\Delta r^2$. Move only the spread instead and you get the spread duration.
+:::
+
+## The story
+
+The Acorn Bond Fund owns the Town Hall bond, worth **100.0458** on the Town Hall curve ([chapter 01](01-continuous-compounding.qmd)). Mia's question for the morning meeting: if every rate in Maple Town rises a little tomorrow, how much will the bond lose?
+
+Grandpa Ben has an answer that works for every kind of bond. “To learn how wobbly a jelly is, poke it gently, once from each side.”
+
+So Mia pokes. She moves every rate of every curve **down** by 10 basis points (10bp, or 0.001) and prices the bond again: **100.2413**. Then she moves them all **up** by 10bp: **99.8507**. Leo reads the two answers and frowns.
+
+“Going down it *gained* 0.1955, but going up it only *lost* 0.1951. The two sides aren't equal!”
+
+![Scene 1. Two pokes, one on each side. The steepness of the chord is duration; the unevenness is convexity.](images/05-poke-the-jelly.svg){fig-alt="Ben tells Mia to poke the jelly once from each side. A price chart shows three points: rates down 10bp gives 100.2413, a gain of 0.1955; no change gives 100.0458; rates up 10bp gives 99.8507, a loss of 0.1951. The chord between the outer points gives duration 1.952; the gap of 0.000386 gives convexity 3.856. The bend is drawn larger than life."}
+
+Leo has found both numbers this chapter is about. The **average** of the two moves says how steeply the price falls when rates rise: that is **duration**. The **difference** between them says how the fall bends: that is **convexity**. Pricing systems measure both exactly like this, by moving the curve and repricing, because it works for any bond the system can price.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## How steep is the hill under your feet?
+
+Stand on a hill and take one step forward and one step back, writing down the height each time. The height difference between the two steps, divided by the distance between them, tells you how **steep** the hill is where you stand. Now compare: is the average of the two step heights a little higher than the spot where you stand? Then the ground curves up like the inside of a bowl, and the climb on one side is bigger than the drop on the other, just as Leo saw. That curving is convexity.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — the wobble rule
+
+$$
+\frac{\Delta P}{P_0}\approx-D\,\Delta r+\frac{C}{2}\,(\Delta r)^2
+$$ {#eq-wobble}
+
+**What the symbols mean:**
+
+- $P_0$ is today's price and $\Delta P$ the change in price;
+- $\Delta r$ is a **parallel** move: the same amount added to every continuous zero rate of every curve, as a decimal (10bp is $0.001$);
+- $D$ is the **duration**, in years: how steeply the price falls;
+- $C$ is the **convexity**, in years squared: how much the fall bends;
+- $\approx$ means that smaller terms, of size $(\Delta r)^3$, are left out.
+
+**Put in the numbers:** Steps 2 and 3 below find $D=1.9519$ and $C=3.8558$ for the Town Hall bond. For a 100bp rise, $\Delta r=0.01$:
+$-1.9519\times0.01+\tfrac{3.8558}{2}\times0.0001=-0.019519+0.000193=-0.019327$, a fall of 1.9327%. Repricing the bond exactly gives a fall of 1.9328%.
+
+### Step 2 — duration from two pokes
+
+$$
+D=\frac{P_{-h}-P_{+h}}{2h\,P_0}
+$$ {#eq-effective-duration}
+
+**What the symbols mean:**
+
+- $h$ is the bump size, 10bp $=0.001$ here;
+- $P_{+h}$ is the price after every rate of every curve rises by $h$, the Town Hall curve and the bank curve together, so it does not matter which curve a bond uses; $P_{-h}$ is the price after they all fall by $h$;
+- $2h$ is the distance between the two pokes, so the fraction is the slope of the straight line (the **chord**) joining them, divided by today's price. This is the **effective duration**.
+
+**Put in the numbers:** $P_{-h}-P_{+h}=100.241264-99.850696=0.390568$. With $h=0.001$, $1/(2h)=500$, so
+$D=500\times0.390568/100.0458=$ **1.951946** years.
+
+### Step 3 — convexity from the unevenness
+
+$$
+C=\frac{P_{+h}+P_{-h}-2P_0}{h^{2}\,P_0}
+$$ {#eq-effective-convexity}
+
+**What the symbols mean:** the numerator is how much the two poked prices together beat twice today's price. On a straight line it would be zero, so it measures the bend that Leo saw. $h^2=0.000001$ turns the bend into a rate per unit of $(\Delta r)^2$.
+
+**Put in the numbers:** $99.85069642+100.24126444-2\times100.04578755=0.00038576$, so $C=0.00038576/(0.000001\times100.0458)=$ **3.8558**. Keep many decimals here: the bend is a tiny difference between big numbers.
+
+Check the units before comparing two convexity numbers. Some reports divide this one by 100, so that 3.8558 is shown as 0.0386; that version fits @eq-wobble when both $\Delta r$ and $\Delta P/P$ are written in percent. Others divide by 10,000, or leave out the division by $P_0$.
+
+### Step 4 — basis-point values and the ×10 rule
+
+$$
+BPV_s=\frac{P_{+s}-P_0}{P_0}\times100
+$$ {#eq-bpv}
+
+**What the symbols mean:** $BPV_s$ is the basis-point value for a parallel shift $s$: the percentage change in price when every rate rises by $s$. By @eq-wobble, $BPV_s\approx-D\times s\times100$, so for $s=10\text{bp}=0.001$ it is about $-0.1D$, and the rule of thumb is $D\approx-10\times BPV_{10\text{bp}}$. Some reports give the money change for 1bp instead, the DV01 of [DV01 and key-rate risk](../08-dv01-and-key-rate-risk.qmd).
+
+**Put in the numbers:** Mia repeats the poke at three sizes. The last column divides each BPV by the shift in percent, so each row should be close to $D$:
+
+| Shift $s$ | $P_{+s}$ | $BPV_s$ | $-BPV_s\,/\,(100s)$ |
+|---|---:|---:|---:|
+| 1bp | 100.0263 | −0.01952% | 1.9518 |
+| 10bp | 99.8507 | −0.1950% | 1.9500 |
+| 100bp | 98.1121 | −1.9328% | 1.9328 |
+
+The ×10 rule gives $-10\times(-0.1950)=1.950$, close to $D=1.952$. The last column slides **down** as the shift grows. That is convexity: the $+\frac{C}{2}s^2$ term in @eq-wobble softens every fall, more for bigger shifts.
+
+![Scene 2. Bigger pokes, slightly smaller falls per basis point: convexity at work.](images/05-bpv-ladder.svg){fig-alt="Leo climbs a ladder with rungs for pokes of 1bp, 10bp and 100bp. Prices 100.0263, 99.8507 and 98.1121 give BPVs of minus 0.01952%, minus 0.1950% and minus 1.9328%. Scaled to a 1% move they are 1.9518, 1.9500 and 1.9328 against a dashed duration line at 1.9519, on an axis that starts at 1.92."}
+
+### Step 5 — the same numbers without poking
+
+For a bond whose cash flows are fixed, under a parallel shift of continuous zero rates, there are exact formulas:
+
+$$
+D=\frac{\sum_i t_i\,CF_i\,e^{-r_it_i}}{P_0},
+\qquad
+C=\frac{\sum_i t_i^{2}\,CF_i\,e^{-r_it_i}}{P_0}
+$$ {#eq-analytic}
+
+**What the symbols mean:** $t_i$ is the waiting time for cash flow $CF_i$; $r_i$ is its continuous zero rate; $CF_ie^{-r_it_i}$ is that coin's shrunk value, and these add up to $P_0$. So $D$ is the **average waiting time**, each coin weighted by its share of today's price, and $C$ is the average of the **squared** waiting times.
+
+**Put in the numbers:** the Town Hall coins are worth 4.807692 (wait 1 year) and 95.238095 (wait 2 years). So
+$D=(1\times4.807692+2\times95.238095)/100.0458=195.2839/100.0458=1.951945$ and
+$C=(1\times4.807692+4\times95.238095)/100.0458=385.7601/100.0458=3.8558$.
+The pokes gave 1.951946 and 3.8558: they agree to five decimals. Why bother poking, then? Because @eq-analytic only holds when the cash flows cannot change. The next step shows a bond where they do.
+
+### Step 6 — spread duration: poke only the worry premium
+
+$$
+D_{\text{spread}}=\frac{P(s-h)-P(s+h)}{2h\,P_0}
+$$ {#eq-spread-duration}
+
+**What the symbols mean:** $s$ is the bond's spread over its curve ([chapter 04](04-two-curves-and-one-spread.qmd)); $P(s\pm h)$ is the price with **only the spread** moved by $\pm h$, while every curve stays where it is, both the curve under the discounting and the curve that sets the coupons. $D_{\text{spread}}$ is the **spread duration**.
+
+**Put in the numbers:** three bonds, three answers.
+
+- **A fixed-coupon bond.** Its price depends only on the sum $r+s$, so moving $s$ is the same as moving $r$, and spread duration equals duration. The Sunny Bakery 6% bond of chapter 04 gives 1.9430 for both.
+- **A government bond in its own currency.** The Town Hall bond has no credit spread, so by convention its spread duration is 0.
+- **A floater.** The 2-year Sunny Bakery floater pays the bank's one-year rate plus 0.5% once a year (illustrative terms). The first coupon was fixed a year ago at $4.0\%+0.5\%$, so it pays 4.5. The second is projected from the bank curve: the simple forward rate for year 2 is $e^{2b_2-b_1}-1=1.053^2/1.043-1=0.063096$, so the last coin is $100\times(0.063096+0.005)+100=106.81$. Discounted on the bank curve plus a spread of 0.50% (illustrative), the floater is worth **99.6627**.
+
+Poke A moves every curve, as in Step 2; for this floater the bank curve is the one that matters, because it both sets the coupon and sits under the discounting. Poke B moves only the spread.
+
+| Poke (10bp) | Last coin | Price | % change | Duration |
+|---|---:|---:|---:|---:|
+| A: every curve up | 106.92 (forward 6.4160%) | 99.5626 | −0.1004% | **1.0045** (rate) |
+| B: only the spread up | 106.81 (unchanged) | 99.4678 | −0.1955% | **1.9569** (spread) |
+
+![Scene 3. When the river rises, the floater's next coupon floats up with it; when only the worry premium rises, it does not.](images/05-floater-two-pokes.svg){fig-alt="Two panels for the Sunny Bakery floater, worth 99.6627. Poke A, both curves up 10bp: the bank forward rises from 6.31% to 6.42%, the last coin grows from 106.81 to 106.92, and the price falls only 0.1004% to 99.5626, a rate duration of 1.00. Poke B, only the spread up 10bp: the coin stays 106.81 and the price falls 0.1955% to 99.4678, a spread duration of 1.96."}
+
+In Poke A the river (the bank curve) rises, and the floater's projected coupon rises with it. That gain almost cancels the extra discounting on everything after year 1, so only the fixed first year still hurts. The **rate duration** is about the time to the next reset, 1 year. The small extra above 1.00 comes from the 0.5% margin paid in year 2, a fixed amount that does not reset. In Poke B nothing resets, so every coin of the 2-year life feels it, just as for a fixed bond: the **spread duration** is close to the remaining life. A floater has little rate risk but full credit-spread risk, and a report that shows only one of the two numbers hides the other. [Chapter 07](07-floaters-and-inflation-linkers.qmd) builds floater coupons in detail.
+
+## Check it with the lab
+
+The lab [05-bump-and-reprice.py](labs/05-bump-and-reprice.py) checks every number on this page and prints `OK`. Each measure takes a function `price_after(shift)` that reprices the bond after a shift, so the same two functions serve the fixed bond, both floater pokes and any other bond:
+
+```python
+def effective_duration(price_after, h):
+    """Central difference: poke the rates down and up by h, compare the prices."""
+    p0 = price_after(0.0)
+    return (price_after(-h) - price_after(h)) / (2 * h * p0)
+
+
+def effective_convexity(price_after, h):
+    """How unequal the two pokes are: the bend of the price curve."""
+    p0 = price_after(0.0)
+    return (price_after(h) + price_after(-h) - 2 * p0) / (h * h * p0)
+```
+
+The floater projects its second coupon from whichever bank curve it is given, so bumping the curve moves the coupon too:
+
+```python
+def floater_price(bank_rates, spread, fixed_coupon, margin):
+    """2-year annual floater: coupon 1 is fixed, coupon 2 = bank forward + margin.
+
+    Coupons are projected from the bank curve; cash flows are discounted on
+    the bank curve plus the spread."""
+    r1, r2 = bank_rates
+    forward = exp(2 * r2 - r1) - 1      # simple 1-year rate from year 1 to year 2
+    cashflows = [fixed_coupon, 100 * (forward + margin) + 100]
+    return price(cashflows, [1, 2], [r1 + spread, r2 + spread])
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/05-bump-and-reprice.py
+OK
+```
+
+## Why poking from both sides works
+
+Write the price after a parallel shift $\Delta r$ as $P(\Delta r)=\sum_iCF_ie^{-(r_i+\Delta r)t_i}$. Each time we take the slope with respect to $\Delta r$, every term picks up a factor $-t_i$. So the slope is $P'=-\sum_it_i\,CF_ie^{-r_it_i}$ and the bend is $P''=\sum_it_i^2\,CF_ie^{-r_it_i}$. That is why $D=-P'/P_0$ and $C=P''/P_0$ in @eq-analytic. Near $\Delta r=0$ the price is a polynomial in the shift (Taylor's theorem):
+
+$$
+P_{\pm h}=P_0\pm P'h+\tfrac12P''h^{2}\pm\tfrac16P'''h^{3}+\dots
+$$ {#eq-taylor}
+
+**What the symbols mean:** $P'$, $P''$ and $P'''$ are the first three slopes of price against the shift, taken at $\Delta r=0$; the top sign goes with $+h$ and the bottom sign with $-h$.
+
+**Put in the numbers:** dividing @eq-taylor by $P_0$ and keeping two terms gives @eq-wobble, with $D=-P'/P_0$ and $C=P''/P_0$. Subtracting the two versions cancels the even terms, so $(P_{-h}-P_{+h})/(2hP_0)=D$ up to an error of size $h^2$. Adding them cancels the odd terms, so $(P_{+h}+P_{-h}-2P_0)/(h^2P_0)=C$ up to an error of size $h^2$. A one-sided poke keeps the bend term: $(P_0-P_{+h})/(hP_0)=1.9500$, off by about $\frac{C}{2}h=0.0019$. The two-sided poke, 1.951946, is off from the exact 1.951945 by about a millionth.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Poking one side only | 1.9500 instead of 1.9519: the bend leaks into the slope | Poke both sides and use @eq-effective-duration |
+| A bump that is too big or too small | Too big: higher-order terms creep in. Too small: the pricer's rounding noise swamps the price change | Use a few basis points and check that halving $h$ barely changes $D$ |
+| Comparing convexities from two reports | 3.8558, 0.0386 and other scalings all describe the same bond | Check whether it was divided by 100, by 10,000 or by price |
+| Bumping different rates | Bumping continuous zeros, par yields or quoted rates gives slightly different durations | State which rates were moved |
+| Bumping only the discount curve of a floater for its rate duration | The coupons stay put, so you measure the spread duration instead (≈1.96, not ≈1.00) | Move the curve that projects the coupons too |
+| Using rate duration alone for a floater | A 1.00 rate duration hides 1.96 years of spread risk | Report rate duration and spread duration side by side |
+
+**Limits of the model.** A parallel shift moves every rate by the same amount, but real curves also twist and bend; [key-rate tents](06-key-rate-tents.qmd) poke one part of the curve at a time. Duration and convexity describe small moves; for a large shock, reprice the bond directly. For bonds with options (callables, mortgage pools), the poked prices come from an option model, so the answer depends on that model and is more sensitive to the choice of $h$.
+
+## Memory card
+
+- $D=\dfrac{P_{-h}-P_{+h}}{2hP_0}$; with $h=10$bp this is $500\,(P_{-h}-P_{+h})/P_0$.
+- $C=\dfrac{P_{+h}+P_{-h}-2P_0}{h^2P_0}$: the unevenness of the two pokes.
+- $\Delta P/P\approx-D\Delta r+\tfrac{C}{2}\Delta r^2$, and $D\approx-10\times BPV_{10\text{bp}}$.
+- Fixed cash flows: $D$ is the value-weighted average wait (1.9519), $C$ the average squared wait (3.8558).
+- Floater: rate duration ≈ time to the next reset (1.00); spread duration ≈ remaining life (1.96).
+
+## References
+
+- Frank J. Fabozzi, *Bond Markets, Analysis, and Strategies* (measuring interest-rate risk: effective duration and convexity from prices with rates shocked up and down; spread duration). Fabozzi (ed.), *Handbook of Fixed Income Securities* (floating-rate securities).
+- Luenberger, *Investment Science*, 2nd ed., Ch. 3 (duration and convexity).
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: duration and convexity).
+
+[← Formula Stories](index.qmd) · [Next: Key-Rate Tents →](06-key-rate-tents.qmd)

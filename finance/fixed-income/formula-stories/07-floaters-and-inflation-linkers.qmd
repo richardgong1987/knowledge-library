@@ -1,0 +1,200 @@
+---
+title: "Floaters and Inflation-Linked Bonds — Coupons That Change"
+description: "How a floating coupon is fixed, floored and projected from forward rates, and how an inflation-linked bond scales every payment by a lagged, interpolated price index."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+A floater pays $c_i=\max(\text{Ref}_i+\text{Spread},0)$ on the face still owed; the reference already fixed is known, and later ones are projected from today's forward rates. An inflation-linked bond multiplies every payment by $I(t)/I(t_{\text{base}})$, read from a price index with a lag.
+:::
+
+## The story
+
+Sunny Bakery needs a new oven and borrows 100 for two years. It does not want to promise a fixed coupon. “Each year we will pay **River Bank's one-year rate plus 0.5%**,” says the baker, “and never less than zero.” Mia buys this **floater** for the Acorn Bond Fund.
+
+Leo frowns. “How can you write down what it pays next year? Nobody knows next year's rate!”
+
+“Half of it I do know,” says Mia. “The rate for this year was fixed on the last reset date, at 4.0%. River Bank's one-year rate has crept up to 4.3% since, but a fixing never changes. So the first coupon is $4.0\%+0.5\%=4.5\%$, which is **4.50** on 100. For the second year I use what River Bank's curve lets anyone lock in today, the **forward rate**. That gives **6.81**.”
+
+![Scene 1. The bakery's coupon rides on River Bank's rate: known for year 1, projected for year 2, and caught by a floor at zero in a negative-rate world.](images/07-floating-coupons.svg){fig-alt="Two coupon bars on a face of 100. Year 1 is known: reference 4.0 percent plus spread 0.5 percent gives coupon 4.50. Year 2 is projected: forward 6.31 percent plus 0.5 percent gives 6.81. In a made-up case the reference is minus 0.8 percent, so minus 0.8 plus 0.5 is minus 0.3 percent and the zero floor pays 0. Mia's card: discount factors 0.958773 and 0.901869 give a forward of 6.3096 percent."}
+
+That evening Grandpa Ben gives Leo a different kind of bond for his birthday, one he bought back when an ice cream cost 2.50. “Prices go up over the years,” he says, “so this bond grows with them. **Whatever happens, it will always buy you 40 ice creams.**” Ice creams have got dearer since. Has the bond kept up? That is an **inflation-linked bond**, and the second half of this story.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A boat on the river, and a promise counted in ice creams
+
+A floater is a **boat on a river**. The water level is River Bank's rate: when it rises, the boat rises with it, and the mast (the spread) always sticks up the same 0.5% above the water. In a strange drought the water level could even drop below the riverbed (a negative rate), but the boat just rests on the bed. It never goes underground. That is the floor at zero.
+
+An inflation-linked bond is pocket money **counted in ice creams instead of coins**. If ice creams get 4.26% dearer, the pocket money gets 4.26% bigger, so the number of ice creams stays the same.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — a coupon is a rate times the face still owed
+
+$$
+CF_i^{\text{coupon}}=\frac{c_i}{n}\,V_{i-1}
+$$ {#eq-coupon}
+
+**What the symbols mean:**
+
+- $CF_i^{\text{coupon}}$ is the coupon cash paid on the $i$-th payment date;
+- $c_i$ is the coupon rate for that period as a decimal; a term sheet that prints “4.5” means $c_i=4.5/100$, which is why many systems write $\text{CouponRate}_i/(100\,n)$;
+- $n$ is the number of coupons a year, so each one pays $1/n$ of a year's interest;
+- $V_{i-1}$ is the face still outstanding just before payment $i$: 100 for a plain bond, less for a bond that repays early ([chapter 08](08-sinkers-callables-and-mbs.qmd)), and the index-scaled face for an inflation-linked bond (Step 5).
+
+**Put in the numbers:** the bakery's floater pays once a year, so $n=1$ and $V_0=100$. With $c_1=0.045$, $CF_1=0.045/1\times100=$ **4.50**. A 4.5% rate paid twice a year would give $0.045/2\times100=2.25$ each time.
+
+### Step 2 — the floating rate, with a floor at zero
+
+$$
+c_i=\max\left(\text{Ref}_i+\text{Spread},\;0\right)
+$$ {#eq-floored-rate}
+
+**What the symbols mean:** $\text{Ref}_i$ is the reference rate for period $i$ (here River Bank's one-year rate, observed at the start of the period); $\text{Spread}$ is the fixed add-on promised at issue ($0.005$; it pays for the bakery's credit risk, see [chapter 04](04-two-curves-and-one-spread.qmd)); $\max(\cdot,0)$ is the **floor**: if the sum is negative, the coupon is 0.
+
+**Put in the numbers:** year 1, $c_1=\max(0.040+0.005,0)=0.045$, so 4.50. Now a made-up negative-rate world, where the reference is $-0.8\%$: $-0.008+0.005=-0.003$, and $\max(-0.003,0)=0$. The coupon is **0**, not $-0.30$; without the floor the fund would have to pay the bakery.
+
+### Step 3 — fixed in advance, projected from forward rates
+
+The reference for each period is **fixed at the start** of that period, at the reset date $t_{i-1}$, and paid at its end, $t_i$. The period that has already started has a known rate. For later periods, project the reference from today's bank curve (the swap/OIS curve):
+
+$$
+\text{Ref}_i=\frac{1}{\Delta t_i}\left(\frac{DF(t_{i-1})}{DF(t_i)}-1\right),\qquad \Delta t_i=t_i-t_{i-1}
+$$ {#eq-projected-ref}
+
+**What the symbols mean:** $DF(t)$ is the bank curve's discount factor for time $t$; $DF(t_{i-1})/DF(t_i)$ is how much 1 coin placed at $t_{i-1}$ grows to by $t_i$; $\Delta t_i$ is the accrual period in years. This is a **simple** forward rate, because the coupon accrues simply ($\text{Ref}\times\Delta t$, no interest on interest). A government floater indexed to treasury yields would project from the Town Hall curve instead.
+
+**Put in the numbers:** to keep the numbers round, the two payment dates are treated as exactly 1 and 2 years away. The bank curve quotes 4.3% for one year and 5.3% for two years (paid once a year), so $DF(1)=1/1.043=0.958773$ and $DF(2)=1/1.053^2=0.901869$. Then $\text{Ref}_2=(0.958773/0.901869-1)/1=0.063096$, or 6.3096%, and $c_2=\max(0.063096+0.005,0)=0.068096$, so $CF_2=6.8096\approx$ **6.81**.
+
+When a curve is bumped ([chapter 05](05-bump-and-reprice.qmd)), projected coupons move with it. Raise the bank curve's continuous zero rates by $h=1$bp: every $DF(t)$ is multiplied by $e^{-ht}$, so $\text{Ref}_2$ becomes $(1+0.063096)e^{h}-1$, a rise of $1.063096\times(e^{0.0001}-1)=0.00010631$. Coupon 2 rises by 0.010631 per 100. Coupon 1 stays at 4.50, because it is already fixed.
+
+### Step 4 — which price index belongs to today? A lag and a straight line
+
+Now Leo's ice-cream bond. Its payments follow the **consumer price index** (CPI), which the statistics office publishes once a month, a few weeks after the month ends. So the bond uses the index with a **lag**, and walks a straight line between two monthly values to get a value for every day. In the US Treasury's rules for inflation-protected securities (TIPS, published at TreasuryDirect):
+
+$$
+I(d)=\text{CPI}_{M-3}+\frac{d-1}{D}\left(\text{CPI}_{M-2}-\text{CPI}_{M-3}\right)
+$$ {#eq-reference-index}
+
+**What the symbols mean:** $I(d)$ is the reference index for day $d$ of month $M$; $\text{CPI}_{M-3}$ and $\text{CPI}_{M-2}$ are the published index values for the months three and two months before $M$; $D$ is the number of days in month $M$; $(d-1)/D$ is how far through the month day $d$ is, so the 1st of the month uses exactly $\text{CPI}_{M-3}$.
+
+**Put in the numbers:** today is 16 April, so $M$ is April, $d=16$ and $D=30$. The (made-up) January and February values are 260.0 and 261.3. Then $I=260.0+\tfrac{15}{30}\times(261.3-260.0)=260.0+0.65=$ **260.65**.
+
+![Scene 2. Each month's index is used three months later, and the days between the 1sts walk a straight line. 16 April is halfway.](images/07-cpi-calendar.svg){fig-alt="A calendar from January to May. January's index 260.0 is used on 1 April and February's 261.3 on 1 May, a 3-month lag. On a zoomed axis, 16 April is 15/30 of the way along the straight line, giving 260.65. Mia divides by the base index 250.0 to get the index ratio 1.0426."}
+
+Lags and rules differ by market. The UK's older index-linked gilts use an eight-month lag; gilts first issued from 2005 use the three-month method above. Always check the prospectus.
+
+### Step 5 — the index ratio scales every payment
+
+$$
+\text{IndexRatio}(t)=\frac{I(t)}{I(t_{\text{base}})}
+$$ {#eq-index-ratio}
+
+**What the symbols mean:** $I(t)$ is the reference index on date $t$ (Step 4); $I(t_{\text{base}})$ is the reference index fixed for the bond when it was first issued, its **base index**; the ratio says how much prices have grown since then. Each coupon and the final repayment use @eq-coupon with $V=100\times\text{IndexRatio}$ on their own payment date.
+
+**Put in the numbers:** the bond's base index is 250.0, so $\text{IndexRatio}=260.65/250.0=$ **1.0426**. The face becomes $100\times1.0426=104.26$, and a 1% real coupon paid once a year becomes $0.01/1\times104.26=1.0426$. In ice creams: at the base an ice cream cost 2.50, so 100 bought $100/2.50=40$; now it costs $2.50\times1.0426=2.6065$, and $104.26/2.6065=40$. Ben kept his promise.
+
+![Scene 3. One ratio, 1.0426, scales the face, the coupon and the price, so the bond still buys 40 ice creams.](images/07-ice-cream-index.svg){fig-alt="At the start the price index is 250.0, a cone costs 2.50, the face 100 buys 40 cones and the 1 percent coupon pays 1.00. A machine multiplies by the index ratio 260.65 / 250.0 = 1.0426. Today a cone costs 2.6065, the face is 104.26 and still buys 40 cones, and the coupon is 1.0426. Mia values 10,000 nominal: 10,000/100 × 1.0426 × (98.50 + 0.70) = 10,342.59."}
+
+### Step 6 — the market value of a holding
+
+Inflation-linked bonds are quoted in **real** terms: a price and accrued interest per 100 of face, before scaling. The index ratio turns them into today's money:
+
+$$
+\text{MV}=\frac{\text{Nominal}}{100}\times\text{IndexRatio}\times(\text{Price}+AC)
+$$ {#eq-linker-value}
+
+**What the symbols mean:** $\text{MV}$ is the market value of the holding in money; $\text{Nominal}$ is the original face the fund holds; $\text{Price}$ is the quoted real clean price per 100; $AC$ is the real accrued interest per 100; $\text{IndexRatio}$ is taken on the settlement date.
+
+**Put in the numbers:** the fund holds 10,000 nominal at a made-up real price of 98.50 with real accrued 0.70: $\text{MV}=10{,}000/100\times1.0426\times(98.50+0.70)=100\times1.0426\times99.20=$ **10,342.59**.
+
+### Step 7 — rebasing: when the statistics office restarts the index
+
+Every so often the statistics office restarts the CPI at a new base (a chosen period set to 100). The ratio of the new series to the old one in a month covered by both, the **link coefficient**, joins old and new values into one continuous series:
+
+$$
+\text{CPI}(t)=\text{CPI}_{\text{raw}}(t)\times\prod_{j:\ \tau_j>t}k_j
+$$ {#eq-rebasing}
+
+**What the symbols mean:** $\text{CPI}_{\text{raw}}(t)$ is the value as published at time $t$, on the base in use then; $\tau_j$ is the date of rebasing $j$; $k_j$ is its link coefficient (new value divided by old value in the overlap month); $\prod_{j:\,\tau_j>t}$ multiplies the coefficients of **every rebasing after $t$**, so every value ends up on today's base.
+
+**Put in the numbers (made-up):** rebasing 1 restarted the index at 100.0 when the old series read 125.0, so $k_1=0.8$; rebasing 2 restarted it at 100.0 when the series read 160.0, so $k_2=0.625$. A value of 120.0 printed before both becomes $120.0\times0.8\times0.625=60.0$; a value of 150.0 printed between them becomes $150.0\times0.625=93.75$. Prices grew by $93.75/60.0=1.5625$ between those dates. Dividing the raw prints, $150.0/120.0=1.25$, would be badly wrong. An index ratio is only meaningful when $I(t)$ and $I(t_{\text{base}})$ sit on the same base; bond rules say how the issuer handles a rebasing.
+
+## Check it with the lab
+
+The lab [07-floaters-and-inflation-linkers.py](labs/07-floaters-and-inflation-linkers.py) checks every number on this page and prints `OK`. The floater needs two lines of maths:
+
+```python
+def floored_rate(reference, spread, floor=0.0):
+    """Coupon rate of a floater: reference plus spread, never below the floor."""
+    return max(reference + spread, floor)
+
+
+def forward_rate(df_start, df_end, accrual):
+    """Simple forward rate for one period: (DF(start)/DF(end) - 1) / accrual."""
+    return (df_start / df_end - 1) / accrual
+```
+
+The inflation-linked bond needs the lagged index and the scaled value:
+
+```python
+def reference_index(cpi_lag3, cpi_lag2, day, days_in_month):
+    """Reference CPI for a day: 3-month lag, linear between two monthly values."""
+    return cpi_lag3 + (day - 1) / days_in_month * (cpi_lag2 - cpi_lag3)
+
+
+def market_value(nominal, index_ratio, real_price, real_accrued):
+    """Nominal/100 x IndexRatio x (Price + AC) for an inflation-linked bond."""
+    return nominal / 100 * index_ratio * (real_price + real_accrued)
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/07-floaters-and-inflation-linkers.py
+OK
+```
+
+## Why the forward rate is the fair guess
+
+Nobody knows what River Bank's one-year rate will be in a year. Yet today's value of a coupon that pays it is known exactly, because the coupon can be **copied** with two deposits. Place 100 at River Bank at $t_1$ for one year; at $t_2$ it returns $100(1+\text{Ref}_2\,\Delta t)$, whatever $\text{Ref}_2$ turns out to be. Take away 100 and what is left is exactly the floating coupon. Having 100 at $t_1$ costs $100\,DF(t_1)$ today, and 100 at $t_2$ is worth $100\,DF(t_2)$, so
+
+$$
+PV\!\left(100\,\text{Ref}_2\,\Delta t\ \text{paid at } t_2\right)=100\left(DF(t_1)-DF(t_2)\right)=100\,F\,\Delta t\,DF(t_2)
+$$ {#eq-replication}
+
+**What the symbols mean:** $PV(\cdot)$ is today's value; $F$ is the forward rate of @eq-projected-ref; the last equality is just @eq-projected-ref rearranged. So “project the coupon at the forward rate, then discount” gives the price of the copy.
+
+**Put in the numbers:** $100\times(0.958773-0.901869)=5.6904$, and $100\times0.063096\times1\times0.901869=5.6904$, the same. A consequence: a floater paying exactly the reference, with no spread and no floor, priced on the same curve, is worth $100\times0.043\times DF(1)+100\times(1+0.063096)\times DF(2)=100$ when its current fixing equals today's one-year rate of 4.3%. With the fixing at 4.0% it is worth 99.7124: only the coupon that is already fixed creates rate risk, which is why a floater's duration is about the time to its next reset. The bakery's real floater also carries its credit spread (discount it as in [chapter 04](04-two-curves-and-one-spread.qmd)) and a floor, which is an option ([chapter 10](10-options-on-bonds-and-currencies.qmd)).
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Projecting the coupon that is already fixed | Coupon 1 moves when the curve moves, though it is 4.50 whatever happens | Use the fixing for the current period; project only later ones |
+| Flooring the reference instead of the coupon rate | $\max(-0.8\%,0)+0.5\%$ pays 0.50 instead of 0 | Read the prospectus; here the floor is on $\text{Ref}+\text{Spread}$ |
+| Valuing a floored coupon as $\max(F+\text{Spread},0)$ | That is only the floor's intrinsic value; the floor is worth something even when $F+\text{Spread}>0$ | Price the floor as an option ([chapter 10](10-options-on-bonds-and-currencies.qmd)) |
+| Using an annual or continuous forward for a simply accruing coupon | A small but systematic coupon error | Use the simple forward over the accrual period, @eq-projected-ref |
+| Using the CPI of the payment month | Ignores the lag; that value is not even published yet | Apply the bond's lag and interpolation rule, @eq-reference-index |
+| Dividing index values from different bases | $150.0/120.0=1.25$ instead of $1.5625$ | Restate on one base with the link coefficients, @eq-rebasing |
+| Scaling the price but not the accrued interest | Market value too low | Scale $\text{Price}+AC$ together, @eq-linker-value |
+
+**Limits of the model.** Real floaters accrue with a day count (often actual/360) rather than $1/n$, may pay a few days after the period ends, and many newer ones use an overnight rate compounded over the period, which is only known at the **end** of the period. When one curve projects the reference and another discounts, the two-deposit copy above no longer holds and the projection curve is built from market quotes on the reference itself; and when the payment date is not the natural end of the rate's period, a small timing (convexity) adjustment appears. Caps work like floors in reverse. For inflation-linked bonds, issuers set their own lag, interpolation and rounding rules, monthly CPI has seasonal patterns, and US TIPS repay at least the original face at maturity even after deflation (TreasuryDirect). The textbook view of floaters is in [floating-rate notes](../13-floating-rate-notes.qmd).
+
+## Memory card
+
+- Coupon cash $=\dfrac{c_i}{n}V_{i-1}$; a floater's rate is $c_i=\max(\text{Ref}_i+\text{Spread},0)$.
+- The current period's reference is **fixed**; later ones are **projected** with the simple forward $(DF(t_{i-1})/DF(t_i)-1)/\Delta t$.
+- A forward is the fair guess because a floating coupon can be copied with two deposits: its value is $100(DF(t_{i-1})-DF(t_i))$.
+- Inflation-linked: $I(d)=\text{CPI}_{M-3}+\frac{d-1}{D}(\text{CPI}_{M-2}-\text{CPI}_{M-3})$ (TIPS style), ratio $I/I_{\text{base}}$ scales face, coupon and price.
+- After a rebasing, multiply old prints by every later link coefficient before dividing.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapters on floating-rate securities and inflation-linked bonds. Luenberger, *Investment Science*, 2nd ed., Ch. 4 (term structure and floating-rate bonds).
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: forward rates and forward rate agreements).
+- TreasuryDirect, Treasury Inflation-Protected Securities (TIPS): reference CPI, index ratio and repayment at maturity; the rules are in 31 CFR Part 356, Appendix B.
+- UK Debt Management Office, index-linked gilts: eight-month and three-month indexation lags.
+
+[← Formula Stories](index.qmd) · [Next: Sinkers, Callables and Mortgage Pools →](08-sinkers-callables-and-mbs.qmd)

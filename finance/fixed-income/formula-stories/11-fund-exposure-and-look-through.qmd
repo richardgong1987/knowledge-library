@@ -1,0 +1,261 @@
+---
+title: "Fund Exposure, Weights and Look-Through — What Does the Fund Really Own?"
+description: "How a bond fund values bonds, futures, swaps and currency forwards, why gross weights can pass 100% while net weights cannot, how to size a currency hedge, how to look through a fund of funds, and why accrued interest can be negative."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Every weight is divided by the fund's **net** value. Net weights add to 100%, but futures and swaps cost little and move a lot, so gross weights can add to more (130.55% below). A fund that owns units of another fund owns its share of every holding inside.
+:::
+
+## The story
+
+Leo shakes his piggy bank: **50 coins**. Last week he also promised to buy his friend's bike for **80 coins** next month.
+
+“So what am I worth,” he asks, “50 or 130?”
+
+“Worth 50,” says Mia. “The promise costs nothing today, so it adds nothing. But if bikes get dearer, you gain, and if they get cheaper, you lose, as if you already owned an 80-coin bike bought with borrowed coins. So you are *exposed* to 130: 50 of coins and 80 of bike.”
+
+Mia's Acorn Bond Fund has the same two answers. Its base currency is home dollars (USD), and the currency booth's rate is 1.10 dollars per euro:
+
+| Holding | What it is | Net value (USD) | Gross exposure (USD) |
+|---|---|---:|---:|
+| Town Hall bond | 4,000,000 face at 100.0458, no accrued interest | 4,001,832 | 4,001,832 |
+| Euro bond | 3,000,000 EUR face at 98.40 plus 1.20 accrued | 3,286,800 | 3,286,800 |
+| Cash | dollars | 2,500,000 | 2,500,000 |
+| 10 bond futures | bought at 101.00, now 101.50 | 5,000 | 1,015,000 |
+| Interest-rate swap | receives 5% fixed on 2,000,000 | 37,000 | 2,037,000 |
+| FX forward | sells 2,000,000 EUR at 1.1200 in six months | 22,974 | 22,974 |
+| **Fund** | | **9,853,605** | **12,863,605** |
+
+![Scene 1. Bonds and cash are what they are worth; futures and swaps are worth little but move like a lot of bonds.](images/11-net-and-gross-basket.svg){fig-alt="Leo has 50 coins and a promise to buy a bike for 80. The fund's net weights: Town Hall bond 40.6%, euro bond 33.4%, cash 25.4%, futures 0.05%, swap 0.38%, FX forward 0.23%, adding to 100% of 9,853,605 dollars. Gross weights: futures 10.3% and swap 20.7%, so gross adds to 130.55%."}
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A promise has a shadow
+
+A promise to buy something later costs nothing today, so it does not change what is in your piggy bank. But it casts a shadow: when the price of the thing moves, your money moves too, just as if you owned it. **Net** value counts the coins. **Gross** exposure counts the shadows as well.
+
+And funds can sit inside funds, like nesting dolls. If your doll holds a smaller doll, your shelf holds both. To know what is really on the shelf, open the dolls and count what is inside: that is **look-through**.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — what a bond holding is worth
+
+$$
+MV=\frac{N}{100}\times\text{IndexRatio}\times(\text{Price}+AC)
+$$ {#eq-market-value}
+
+**What the symbols mean:** $MV$ is the market value of the holding, in the bond's own currency; $N$ is the face amount held; $\text{Price}$ is the clean price per 100 of face and $AC$ the accrued interest per 100, so $\text{Price}+AC$ is the dirty price ([clean and dirty prices](../03-clean-dirty-and-accrued.qmd)); $\text{IndexRatio}$ scales an [inflation-linked bond](07-floaters-and-inflation-linkers.qmd) for the inflation since issue, and is 1 for an ordinary bond.
+
+**Put in the numbers:**
+
+- Town Hall bond: $40{,}000\times1\times(100.0458+0)=4{,}001{,}832$ dollars.
+- Euro bond: $30{,}000\times(98.40+1.20)=2{,}988{,}000$ euros, which at 1.10 is $3{,}286{,}800$ dollars.
+- An inflation-linked bond of 1,000,000 face at 99.00 plus 0.50 accrued, with an index ratio of 1.08, would be worth $10{,}000\times1.08\times99.50=1{,}074{,}600$.
+
+### Step 2 — three derivatives: small value, big exposure
+
+**Bond futures.** A future is margined daily: every evening the exchange pays the day's gain into the fund's margin account, or takes the loss.
+
+$$
+NMV_{\text{fut}}=n\,\frac{C}{100}\,(P_{\text{now}}-P_{\text{trade}}),\qquad
+GMV_{\text{fut}}=n\,\frac{C}{100}\,P_{\text{now}}
+$$ {#eq-futures}
+
+**What the symbols mean:** $NMV$ is the net market value, the money the position is worth; $GMV$ is the gross market value, the bonds it behaves like; $n$ is the number of contracts; $C$ is the face amount one contract covers; $P_{\text{trade}}$ and $P_{\text{now}}$ are the futures prices per 100 when bought and today ([chapter 09](09-bond-futures-and-fx-forwards.qmd)).
+
+**Put in the numbers:** with $n=10$, $C=100{,}000$, $P_{\text{trade}}=101.00$ and $P_{\text{now}}=101.50$: $NMV=10\times1{,}000\times0.50=5{,}000$ dollars and $GMV=10\times1{,}000\times101.50=1{,}015{,}000$ dollars.
+
+**Interest-rate swap.** The fund receives a fixed 5% a year and pays a floating rate that resets every quarter ([swaps](../../derivatives/02-interest-rate-swaps.qmd)).
+
+$$
+NMV_{\text{swap}}=\frac{N}{100}\,(MTM+AC),\qquad
+GMV_{\text{swap}}=\frac{N}{100}\,(MTM+AC+100)
+$$ {#eq-swap}
+
+**What the symbols mean:** $N$ is the notional; $MTM$ is the swap's clean mark-to-market value per 100 of notional; $AC$ is the fixed leg's accrued interest per 100; the extra 100 is the floating leg, which is worth exactly 100 just after a reset and has no accrued interest then.
+
+**Put in the numbers:** $N=2{,}000{,}000$, $MTM=0.60$, and three months into the fixed year $AC=5\times0.25=1.25$. So $NMV=20{,}000\times1.85=37{,}000$ and $GMV=20{,}000\times101.85=2{,}037{,}000$ dollars.
+
+**FX forward.** The fund sold 2,000,000 euros for dollars at $K=1.12$; six months are left.
+
+$$
+NMV_{\text{fwd}}=A\,(F_{\text{now}}-K)\,DF_{\text{USD}}(T),\qquad
+FX_{\text{EUR}}=A\,DF_{\text{EUR}}(T),\qquad
+FX_{\text{USD}}=-A\,K\,DF_{\text{USD}}(T)
+$$ {#eq-fx-forward}
+
+**What the symbols mean:** $A$ is the number of euros bought (negative when sold); $K$ is the agreed rate and $F_{\text{now}}$ today's forward rate for the same date, both in dollars per euro; $DF_{\text{USD}}(T)$ and $DF_{\text{EUR}}(T)$ are discount factors to the settlement date; $FX_{\text{EUR}}$ (in euros) and $FX_{\text{USD}}$ (in dollars) are the two currency legs, worth today, with opposite signs.
+
+**Put in the numbers:** chapter 09's market gives $F_{\text{now}}=1.108281$, $DF_{\text{USD}}=0.980199$ and $DF_{\text{EUR}}=0.987578$. Then $NMV=-2{,}000{,}000\times(1.108281-1.12)\times0.980199=22{,}974$ dollars: the fund sold euros dearer than they now cost. Its legs: the euro leg is $-2{,}000{,}000\times0.987578=-1{,}975{,}156$ euros, or $-2{,}172{,}671$ dollars at the spot rate 1.10, and the dollar leg is $+2{,}240{,}000\times0.980199=+2{,}195{,}645$ dollars. The legs add up to the net value: $2{,}195{,}645-2{,}172{,}671=22{,}974$.
+
+### Step 3 — weights: always divide by the net value
+
+$$
+w^{\text{net}}_i=\frac{NMV_i\,fx_i}{\sum_j NMV_j\,fx_j},\qquad
+w^{\text{gross}}_i=\frac{GMV_i\,fx_i}{\sum_j NMV_j\,fx_j},\qquad
+w^{\text{FX}}_c=\frac{\sum_{i}FX_{i,c}\,fx_c}{\sum_j NMV_j\,fx_j}
+$$ {#eq-weights}
+
+**What the symbols mean:** $i$ and $j$ run over the holdings; $fx_i$ turns holding $i$'s currency into dollars (1.10 for euros, 1 for dollars); the denominator, the same in all three, is the fund's **net value**; $FX_{i,c}$ is holding $i$'s exposure to currency $c$, in that currency (a bond's value, or a forward's leg), and $fx_c$ turns it into dollars.
+
+**Put in the numbers:** the net value is 9,853,605 dollars.
+
+| Holding | Net weight | Gross weight |
+|---|---:|---:|
+| Town Hall bond | 40.61% | 40.61% |
+| Euro bond | 33.36% | 33.36% |
+| Cash | 25.37% | 25.37% |
+| 10 bond futures | 0.05% | 10.30% |
+| Swap | 0.38% | 20.67% |
+| FX forward | 0.23% | 0.23% |
+| **Sum** | **100.00%** | **130.55%** |
+
+In this page's gross column the forward counts at its value, because its exposure is to currencies, not to bond prices; its legs go to the currency column instead. Dollars: $4{,}001{,}832+2{,}500{,}000+5{,}000+37{,}000+2{,}195{,}645=8{,}739{,}477$, or **88.69%**. Euros: $3{,}286{,}800-2{,}172{,}671=1{,}114{,}129$ dollars (1,012,844 euros), or **11.31%**. Together they make 100% again.
+
+### Step 4 — sizing next month's currency hedge
+
+The fund hedges part of its euro bonds by selling euros one month forward. The bonds will be worth a little more in a month, so the hedge includes one month of growth:
+
+$$
+\text{Hedge}_c=H\sum_{i\in c}\frac{N_i}{100}\,(\text{Price}_i+AC_i)\left(1+\frac{y_i}{12}\right)
+$$ {#eq-hedge}
+
+**What the symbols mean:** $\text{Hedge}_c$ is the amount of currency $c$ to sell forward; $H$ is the hedge ratio, the share to protect ($0<H\le1$); the sum runs over bonds paid in currency $c$; $y_i$ is bond $i$'s yield, so $y_i/12$ is roughly one month of growth.
+
+**Put in the numbers:** Mia's rule is $H=0.75$, and the euro bond yields 3%: $0.75\times30{,}000\times99.60\times(1+0.03/12)=0.75\times2{,}995{,}470=$ **2,246,602.50 euros**. The 2,000,000 euros sold today cover only 66.9% of the bond's 2,988,000 euros.
+
+### Step 5 — look-through: a fund inside a fund
+
+Mia also runs **Acorn Junior**, a small fund that owns units of a bigger fund, the **Maple Pool**. The Maple Pool is the “mother” and Acorn Junior the “baby” (also called master and feeder).
+
+$$
+\text{UnitPrice}=\frac{\sum_i MV_i}{U},\qquad s=\frac{u}{U},\qquad
+\text{Seen}_i=s\,MV_i,\qquad A_{\text{mother}}=\sum_i A_i\,w_i
+$$ {#eq-look-through}
+
+**What the symbols mean:** $MV_i$ is the mother's holding $i$; $U$ is the number of units the mother has issued and $u$ the number the baby owns; $s$ is the baby's share; $\text{Seen}_i$ is the part of holding $i$ the baby really owns; $A_i$ is any additive number about holding $i$, such as its duration, and $w_i$ its weight in the mother.
+
+**Put in the numbers:** the Maple Pool holds 6,000,000 of Town Hall bonds, 3,000,000 of Sunny Bakery bonds and 1,000,000 of cash, in $U=1{,}000$ units: a unit price of $10{,}000{,}000/1{,}000=10{,}000$. Acorn Junior owns $u=250$, so $s=25\%$, and it sees 1,500,000 of Town Hall bonds, 750,000 of Sunny Bakery bonds and 250,000 of cash. With durations of 1.95 for the Town Hall bond (its Macaulay duration on the Town Hall curve) and an illustrative 4.00 for Sunny Bakery, the Maple Pool's duration is $0.6\times1.95+0.3\times4.00+0.1\times0=2.37$.
+
+![Scene 2. Owning 250 of 1,000 units is owning a 25% slice through every layer of the mother fund.](images/11-look-through-jars.svg){fig-alt="The Maple Pool jar holds 6,000,000 Town Hall bonds, 3,000,000 Sunny Bakery bonds and 1,000,000 cash in 1,000 units of 10,000. A 25% slice moves to Acorn Junior, which with 500,000 of its own cash is worth 3,000,000 and holds 1,500,000 Town Hall (50%), 750,000 Sunny Bakery (25%) and 750,000 cash (25%). Its duration is 1.975 either way."}
+
+Acorn Junior also keeps 500,000 of its own cash, so it is worth $2{,}500{,}000+500{,}000=3{,}000{,}000$. Its report should not say “83% Maple Pool”; looked through, it is 50% Town Hall, 25% Sunny Bakery and 25% cash. Its duration comes out the same both ways: from the units, $(2.5/3)\times2.37=1.975$; from the bonds inside, $0.5\times1.95+0.25\times4.00=1.975$.
+
+### Step 6 — ex-coupon: when accrued interest goes below zero
+
+A bond's register closes a few days before each coupon. Whoever owns the bond on the **ex-dividend date** receives the coupon, even after selling. For UK government bonds (gilts) that date is seven business days before payment, as the UK Debt Management Office publishes. Take a gilt-style bond paying 2.50 per 100 every half year:
+
+$$
+AC=\begin{cases}
+\;c\,\dfrac{d}{D}, & d<d_{\text{ex}},\\[6pt]
+-c\,\dfrac{D-d}{D}, & d\ge d_{\text{ex}}
+\end{cases}
+$$ {#eq-ex-coupon}
+
+**What the symbols mean:** $c$ is the coupon per period, per 100 of face; $d$ is the number of days from the last coupon to the settlement date; $D$ is the number of days in the coupon period; $d_{\text{ex}}$ is the day the bond goes ex-dividend; $D-d$ is the number of days still to run until payment.
+
+**Put in the numbers:** with $c=2.50$, $D=182$ and $d_{\text{ex}}=173$ (nine calendar days, or seven business days around a weekend, before payment):
+
+- day 172: $2.50\times172/182=+2.3626$;
+- day 173: $-2.50\times9/182=-0.1236$, a drop of the whole coupon in one day;
+- day 176: $-2.50\times6/182=-0.0824$. Mia buys at a clean price of 101.00 and pays the dirty price $101.00-0.0824=100.9176$.
+
+That is fair: the seller keeps the whole 2.50 coupon but owned the bond for only 176 of the 182 days, which earned $2.50\times176/182=2.4176$, so he hands the buyer the difference, 0.0824.
+
+![Scene 3. Accrued interest climbs for 172 days, drops by the whole coupon on the ex-dividend date, and climbs back to zero on coupon day.](images/11-ex-coupon-calendar.svg){fig-alt="Accrued interest on a bond paying 2.50 every 182 days climbs to 2.36 on day 172, drops to minus 0.12 on the ex-dividend day 173 and climbs back to 0 on day 182. Mia buys on day 176 and pays 101.00 minus 0.08, which is 100.92. A bond index keeps the 100,000 coupon, 1.0% of 10 million, as cash until month-end."}
+
+**Coupon cash in benchmarks.** Most bond indices keep coupons received during the month as cash and reinvest them only at month-end. If a 10,000,000 index holds 4,000,000 face of this bond, coupon day adds $4{,}000{,}000\times2.50/100=100{,}000$ of cash, **1.0%** of the index, until the month ends. A fund that reinvests at once holds 1% more bonds than its benchmark for those days: a known difference, not an error.
+
+## Check it with the lab
+
+The lab [11-fund-exposure-and-look-through.py](labs/11-fund-exposure-and-look-through.py) checks every number on this page and prints `OK`. Each derivative returns its net value and its gross exposure, and every weight divides by the net value:
+
+```python
+def futures_values(contracts, contract_face, price_now, price_traded):
+    """A daily-margined bond future: (net value, gross exposure)."""
+    size = contracts * contract_face / 100
+    return size * (price_now - price_traded), size * price_now
+
+
+def swap_values(notional, clean_mtm, fixed_accrued):
+    """Receive-fixed swap = fixed-rate bond minus a floater worth 100: (net, gross)."""
+    net = notional / 100 * (clean_mtm + fixed_accrued)
+    return net, net + notional
+```
+
+```python
+def weights(values, fund_net_value):
+    """Every weight divides by the fund's NET value, so gross weights can pass 100%."""
+    return {name: value / fund_net_value for name, value in values.items()}
+```
+
+Look-through and the ex-dividend rule are just as short:
+
+```python
+def look_through(mother_holdings, mother_units, units_held):
+    """What a baby fund 'sees' inside the mother fund it owns units of."""
+    share = units_held / mother_units
+    return {name: share * value for name, value in mother_holdings.items()}
+
+
+def accrued_interest(coupon, days_since_coupon, period_days, ex_day):
+    """Accrued per 100. From the ex-dividend day on, the buyer misses the coupon: negative."""
+    if days_since_coupon < ex_day:
+        return coupon * days_since_coupon / period_days
+    return -coupon * (period_days - days_since_coupon) / period_days
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/11-fund-exposure-and-look-through.py
+OK
+```
+
+## Why gross can pass 100% but currency weights cannot
+
+Each derivative is a pair of positions that almost cancel. A receive-fixed swap is a fixed-rate bond the fund owns, paid for with a floating-rate loan it owes:
+
+$$
+\text{swap}=\underbrace{\text{fixed-rate bond}}_{MTM+AC+100}\;-\;\underbrace{\text{floating-rate note}}_{100}
+$$
+
+**What the symbols mean:** the left brace is the fixed leg valued as a bond, per 100 of notional; the right brace is the floating leg, worth 100 just after its reset; the swap's value is the difference.
+
+**Put in the numbers:** $101.85-100=1.85$ per 100, which is 37,000 dollars net; the bond the fund behaves as if it owns is $101.85$ per 100, or 2,037,000 dollars. A future is the same kind of pair: bonds now worth 1,015,000, minus a loan of $10\times1{,}000\times101.00=1{,}010{,}000$, which leaves the 5,000 gain.
+
+The net value counts both halves of every pair; the gross exposure counts only the bond half. The loans never appear in the gross column, so gross weights add up to more than 100%, here 130.55%, and the extra 30.55% is borrowed exposure: the fund's **leverage**.
+
+Currency weights add back to exactly 100% because a forward's two legs always sum to its net value ($2{,}195{,}645-2{,}172{,}671=22{,}974$): every dollar of net value is counted in exactly one currency. Look-through keeps durations consistent for the same reason one level down: a weighted average of weighted averages is itself a weighted average, so Acorn Junior's 1.975 is the same from the units or from the bonds.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Counting a future's gain twice | Daily margin has already paid the 5,000 into cash; adding the future's value too overstates the fund | Count it once, as the future's value or as margin cash |
+| Dividing gross exposure by the gross total | Gross weights then add to 100% and hide 30.55% of leverage | Divide every weight by the net value |
+| Valuing bonds at the clean price | The euro bond loses $30{,}000\times1.20=36{,}000$ euros of accrued interest | $MV$ uses $\text{Price}+AC$ |
+| Putting a forward's notional in the bond column | 2,000,000 euros of currency look like bond exposure | Bond exposure in the gross column, currency legs in the currency column |
+| Reporting units of another fund as one holding | “83% Maple Pool” hides the Town Hall and Sunny Bakery risk | Look through: $s\times$ every holding |
+| Flooring accrued interest at zero | Inside the ex-dividend window the buyer overpays 0.0824 per 100 on day 176 | Use the negative branch of @eq-ex-coupon |
+
+**Limits of the model.** “Gross exposure” has several definitions. Regulators' leverage measures (for example the commitment approach for European UCITS funds) count an FX forward at its notional and allow some hedges to net; risk reports often weight exposures by duration instead. Always say which definition a number uses. The $(1+y/12)$ factor in the hedge is one month of yield, not a forecast of the bond's price. Ex-dividend rules vary by market, and many bonds have none. Look-through needs the mother fund's holdings, which may arrive late or only once a month.
+
+## Memory card
+
+- $MV=\frac{N}{100}\times\text{IndexRatio}\times(\text{Price}+AC)$.
+- A derivative's net value is its gain or mark-to-market; its gross exposure is the bond it behaves like.
+- Every weight divides by the net value: net weights sum to 100%, gross weights can pass it (130.55%), currency weights sum to 100%.
+- Look-through: $s=u/U$, and the baby owns $s$ of every holding inside.
+- In the ex-dividend window, $AC=-c\,(D-d)/D$: the dirty price is below the clean price.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Ch. 6 (full price, clean price and accrued interest) and the chapters on bond index benchmarks. Luenberger, *Investment Science*, 2nd ed., Ch. 12 (forwards, futures and swaps).
+- John C. Hull, *Options, Futures, and Other Derivatives*, chapters “Interest Rate Futures” (daily settlement) and “Swaps” (valuing a swap as a pair of bonds).
+- UK Debt Management Office, *Formulae for Calculating Gilt Prices from Yields* (accrued interest, including the ex-dividend period).
+- CESR (now ESMA), *Guidelines on Risk Measurement and the Calculation of Global Exposure and Counterparty Risk for UCITS* (2010): the commitment approach to measuring a fund's derivative exposure.
+
+[← Formula Stories](index.qmd) · [Next: Factor Exposures and Returns →](12-factor-exposures-and-returns.qmd)

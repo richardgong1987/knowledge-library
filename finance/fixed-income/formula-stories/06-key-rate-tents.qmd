@@ -1,0 +1,208 @@
+---
+title: "Key-Rate Tents — Which Part of the Curve Hurts?"
+description: "Lift the yield curve one tent at a time to see where a bond's rate risk lives, why the pieces add up to its duration, and how to move them onto a coarser grid."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Lift the zero curve by a small **tent** $h\,T_g(t)$ around one grid point $g$, reprice, and $KRD_g=(P_{g,-h}-P_{g,+h})/(2hP_0)$ says how much of the bond's rate risk lives near $g$. The tents add up to a flat roof, so the key-rate durations add up to the ordinary duration.
+:::
+
+## The story
+
+Mia's Acorn Bond Fund has just bought a new **5-year Town Hall bond**: face 100, coupon 5 every year, so it pays 5, 5, 5, 5 and finally 105. Leo already knows from [bump and reprice](05-bump-and-reprice.qmd) that the bond loses value when the whole Town Hall curve moves up. He has a better question.
+
+“The curve doesn't always move all at once. Sometimes only the short rates jump. **Which part of the curve makes our bond's price drop the most?**”
+
+Grandpa Ben draws the Town Hall curve as a long tent roof. “The roof rests on poles at 1, 2, 3, 5 and 10 years. Push one pole up and the roof rises near that pole only. It slopes back down to the next pole on each side. Push each pole in turn, reprice the bond each time, and you'll see which pole matters.”
+
+The poles stand at the Town Hall curve's quotes, 4%, 5%, 5.5%, 6% and 6.5% (paid once a year), translated into continuous zero rates $r=\ln(1+R)$ as in [chapter 01](01-continuous-compounding.qmd): 3.9221%, 4.8790%, 5.3541%, 5.8269% and 6.2975%. Between two poles the roof is a straight line in time, so year 4, halfway from 3 to 5 years, gets $(5.3541\%+5.8269\%)/2=5.5905\%$. On this curve the bond is worth **96.0611**.
+
+![Scene 1. Ben lifts only the 5-year pole. The roof rises 1bp at year 5, half a basis point at year 4 and nothing at 3 or 10 years.](images/06-tent-poles.svg){fig-alt="The Town Hall curve is a roof on poles at 1, 2, 3, 5 and 10 years with zero rates 3.92, 4.88, 5.35, 5.83 and 6.30 percent. Ben lifts the 5-year pole by 1bp; the roof rises half a basis point at year 4 and not at all at 3 or 10 years. Mia's card: a 1bp lift of the 1Y, 2Y, 3Y, 5Y and 10Y poles costs 0.0005, 0.0009, 0.0021, 0.0400 and 0 per 100 face."}
+
+Mia does it five times and writes the answer on her card: lifting the **5-year pole** by 1bp costs 0.0400 per 100 face, the 3-year pole only 0.0021, and the 10-year pole nothing at all.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A tarp over a row of poles
+
+Stretch a tarp over a row of tent poles. Lift one pole and the tarp rises most at that pole, then slopes down to the poles next to it; past them, nothing moves. A friend sitting under the tarp feels the lift only if they sit between those two neighbours, and more if they sit closer to the lifted pole.
+
+Now lift **every** pole by the same amount. Wherever one slope goes down, the next one goes up by exactly as much, so the tarp rises evenly everywhere: a flat roof. Mathematicians call this triangle shape a **hat function**, and engineers use the same hats in the finite element method to work out how beams and bridges bend.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — the tent: a bump that lives near one pole
+
+$$
+T_g(t)=\begin{cases}
+\dfrac{t-g^-}{g-g^-}, & g^-\le t\le g,\\[6pt]
+\dfrac{g^+-t}{g^+-g}, & g\le t\le g^+,\\[6pt]
+0, & \text{otherwise,}
+\end{cases}
+\qquad\text{bumped curve: } r(t)+h\,T_g(t)
+$$ {#eq-tent}
+
+**What the symbols mean:**
+
+- $g$ is one grid point (a pole), in years; $g^-$ and $g^+$ are the grid points just left and right of it;
+- $t$ is the time of a cash flow, in years;
+- $T_g(t)$ is the height of $g$'s tent at time $t$: 1 at its own pole, 0 at the neighbouring poles, a straight line in between;
+- $r(t)$ is today's continuous zero rate for time $t$, and $h$ is the size of the lift (1bp is $h=0.0001$);
+- **end rules:** the first tent has no left neighbour and stays at height 1 for every $t$ before the first pole; the last tent stays at 1 for every $t$ after the last pole.
+
+**Put in the numbers:** the 5-year tent has neighbours $g^-=3$ and $g^+=10$. Its height is $T_5(3)=0$, $T_5(4)=(4-3)/(5-3)=\tfrac12$, $T_5(5)=1$, $T_5(7.5)=(10-7.5)/(10-5)=\tfrac12$ and $T_5(10)=0$. With $h=1$bp the year-4 rate rises by half a basis point, exactly as in Scene 1. By the end rules, $T_1(0.25)=1$ and $T_{10}(30)=1$.
+
+### Step 2 — lift the tent up and down: the key-rate duration
+
+$$
+KRD_g=\frac{P_{g,-h}-P_{g,+h}}{2\,h\,P_0}
+$$ {#eq-krd}
+
+**What the symbols mean:** $P_0$ is the bond's price on today's curve; $P_{g,+h}$ is its price on the curve $r(t)+hT_g(t)$, and $P_{g,-h}$ on $r(t)-hT_g(t)$; dividing by $2h$ turns the price gap into a change per unit of rate, and dividing by $P_0$ makes it a fraction of the price. $KRD_g$ is measured in years, like any duration. Moving the tent both up and down (a *central* difference, see [chapter 05](05-bump-and-reprice.qmd)) cancels most of the curvature error.
+
+**Put in the numbers:** the 5-year bond's five cash flows, priced on today's curve. The last column is each cash flow's share of the price risk, $t_i\,PV_i/P_0$; the [Why section](#why-the-pieces-add-up-to-the-whole) shows that, for small $h$, a tent picks up this share times its height at $t_i$.
+
+| $t_i$ | $CF_i$ | $r(t_i)$ | $DF_i=e^{-r(t_i)t_i}$ | $PV_i$ | $t_i\,PV_i/P_0$ | Tents that feel it |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 5 | 3.9221% | 0.961538 | 4.807692 | 0.050048 | 1Y (all of it) |
+| 2 | 5 | 4.8790% | 0.907029 | 4.535147 | 0.094422 | 2Y (all) |
+| 3 | 5 | 5.3541% | 0.851614 | 4.258068 | 0.132980 | 3Y (all) |
+| 4 | 5 | 5.5905% | 0.799619 | 3.998097 | 0.166481 | 3Y ½ and 5Y ½ |
+| 5 | 105 | 5.8269% | 0.747258 | 78.462108 | 4.083968 | 5Y (all) |
+
+Repricing with $h=0.0001$ gives $KRD_{1Y}=0.050048$, $KRD_{2Y}=0.094422$, $KRD_{3Y}=0.216221$, $KRD_{5Y}=4.167209$ and $KRD_{10Y}=0$. The year-4 share is split half and half: $KRD_{3Y}=0.132980+0.083241=0.216221$ and $KRD_{5Y}=4.083968+0.083241=4.167209$. The 10Y tent is zero for every $t\le5$, so it never touches this bond.
+
+To answer Leo in money, a 1bp lift of pole $g$ costs about $KRD_g\times P_0\times h$ per 100 face: $4.167209\times96.0611\times0.0001=0.0400$ for the 5-year pole, and 0.0005, 0.0009, 0.0021 and 0 for the others. The old **2-year Town Hall bond** (price 100.0458) only feels two poles: $KRD_{1Y}=0.048055$ and $KRD_{2Y}=1.903890$.
+
+### Step 3 — the tents make a flat roof, so the KRDs add up to the duration
+
+$$
+\sum_{g} T_g(t)=1\ \text{ for every } t
+\qquad\Longrightarrow\qquad
+\sum_{g} KRD_g\approx D
+$$ {#eq-flat-roof}
+
+**What the symbols mean:** $\sum_g$ adds over all grid points (1, 2, 3, 5 and 10 years); $D=(P_{-h}-P_{+h})/(2hP_0)$ is the ordinary duration from a **parallel** shift, where the whole zero curve moves by $h$; “$\approx$” means equal up to the tiny error of finite bumps.
+
+**Put in the numbers:** at year 4 only two tents are up, and $T_3(4)+T_5(4)=\tfrac12+\tfrac12=1$; at year 7.5, $T_5(7.5)+T_{10}(7.5)=\tfrac12+\tfrac12=1$. For the 5-year bond, $0.050048+0.094422+0.216221+4.167209+0=4.527900$, and a parallel 1bp shift gives $D=4.527900$; the two differ by less than $10^{-8}$. For the 2-year bond, $0.048055+1.903890=1.951945=D$.
+
+![Scene 2. Where one tent slopes down the next slopes up, so all five together make a flat roof, and the five KRDs add up to the parallel duration.](images/06-flat-roof.svg){fig-alt="Five overlapping tents at 1, 2, 3, 5 and 10 years; at years 1.5, 4 and 7.5 two tents are each half high and add to one, so together they make a flat roof. Below, the 5-year bond's KRDs 0.050048, 0.094422, 0.216221, 4.167209 and 0 are stacked into one bar of 4.527900, equal to the parallel duration 4.527900."}
+
+### Step 4 — re-gridding: move the risk onto fewer poles
+
+The fund's monthly report has only three poles: 1, 5 and 10 years. A fine-grid point $g$ that falls between two coarse poles $g^-<g<g^+$ hands its KRD to both, **more to the nearer one**:
+
+$$
+w^-=\frac{g^+-g}{g^+-g^-},\qquad w^+=\frac{g-g^-}{g^+-g^-},\qquad w^-+w^+=1
+$$ {#eq-regrid}
+
+**What the symbols mean:** $g$ is a point of the fine grid; $g^-$ and $g^+$ are its nearest coarse poles on the left and on the right; $w^-$ and $w^+$ are the shares of $KRD_g$ that move to them. A fine point that lies beyond the last coarse pole goes wholly to that pole (and one before the first coarse pole wholly to the first). Notice that $w^-$ is just the coarse tent $T_{g^-}$ measured at $g$: the same tent does this job too.
+
+**Put in the numbers:** for the coarse grid $\lbrace1,5,10\rbrace$, the 2Y point gives $w^-=(5-2)/(5-1)=\tfrac34$ to 1Y and $w^+=(2-1)/(5-1)=\tfrac14$ to 5Y; the 3Y point gives $\tfrac24$ and $\tfrac24$. Then
+
+- 1Y: $0.050048+\tfrac34(0.094422)+\tfrac24(0.216221)=0.050048+0.070817+0.108110=$ **0.228975**;
+- 5Y: $4.167209+\tfrac14(0.094422)+\tfrac24(0.216221)=4.167209+0.023606+0.108110=$ **4.298925**;
+- 10Y: **0**. The total is still $0.228975+4.298925=4.527900$.
+
+![Scene 3. Mia carries the 2Y and 3Y sacks to the two nearest report poles, more to the nearer one. Nothing is lost.](images/06-regrid.svg){fig-alt="Sacks of key-rate duration on five poles: 1Y 0.050048, 2Y 0.094422, 3Y 0.216221, 5Y 4.167209, 10Y 0. Arrows move three quarters of the 2Y sack to 1Y and one quarter to 5Y, and half of the 3Y sack to each. The three report poles end with 0.228975 at 1Y, 4.298925 at 5Y and 0 at 10Y, total 4.527900."}
+
+Because every coarse pole is also a fine pole and the curve is straight between poles, this gives **exactly** the KRDs Mia would get by lifting the three coarse tents directly; the lab checks it. Risk models move exposures between grids with the same rule (see [chapter 14](14-total-risk-tracking-error-and-var.qmd)).
+
+### Step 5 — buckets: short, medium and long
+
+$$
+KRD_{\text{bucket}}=\sum_{g\,\in\,\text{bucket}} KRD_g
+$$ {#eq-bucket}
+
+**What the symbols mean:** a bucket is a range of grid points that the report treats as one, and $g\in\text{bucket}$ means “every grid point inside that range”. The ranges are a reporting choice; here short = 1Y–2Y, medium = 3Y–5Y and long = 10Y and beyond.
+
+**Put in the numbers:** short $=0.050048+0.094422=0.144470$; medium $=0.216221+4.167209=4.383430$; long $=0$. Almost all of this bond's risk is in the medium bucket, which is Leo's answer in one line.
+
+## Check it with the lab
+
+The lab [06-key-rate-tents.py](labs/06-key-rate-tents.py) recomputes every number on this page and prints `OK`. The tent, the bump and the re-gridding are three short functions:
+
+```python
+def tent(grid, k, t):
+    """Height of tent k at time t: 1 at grid[k], 0 at its neighbours."""
+    g = grid[k]
+    if t <= g:
+        if k == 0:
+            return 1.0                       # first tent stays up to the left
+        left = grid[k - 1]
+        return max(0.0, (t - left) / (g - left))
+    if k == len(grid) - 1:
+        return 1.0                           # last tent stays up to the right
+    right = grid[k + 1]
+    return max(0.0, (right - t) / (right - g))
+```
+
+```python
+def bump_duration(cashflows, times, shape, h=0.0001):
+    """(P(curve - h*shape) - P(curve + h*shape)) / (2 h P0)."""
+    down = price(cashflows, times, lambda t: -h * shape(t))
+    up = price(cashflows, times, lambda t: h * shape(t))
+    return (down - up) / (2 * h * price(cashflows, times))
+```
+
+```python
+def regrid(fine_grid, krds, coarse_grid):
+    """Give each fine point's KRD to its coarse neighbours by closeness."""
+    coarse = [0.0] * len(coarse_grid)
+    for g, krd in zip(fine_grid, krds):
+        for j in range(len(coarse_grid)):
+            coarse[j] += krd * tent(coarse_grid, j, g)
+    return coarse
+```
+
+A parallel shift is the same `bump_duration` with the shape `lambda t: 1.0`, a flat roof. Re-gridding reuses `tent`, measured on the coarse grid.
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/06-key-rate-tents.py
+OK
+```
+
+## Why the pieces add up to the whole
+
+Lift the curve by any small shape $s(t)$. The price is $P(h)=\sum_i CF_i\,e^{-(r(t_i)+h\,s(t_i))\,t_i}$, and its slope at $h=0$ is $-\sum_i t_i\,s(t_i)\,PV_i$. The central difference in @eq-krd measures exactly this slope, so for the tent $s=T_g$:
+
+$$
+KRD_g \approx \frac{1}{P_0}\sum_{i} T_g(t_i)\;t_i\,PV_i
+$$ {#eq-krd-first-order}
+
+**What the symbols mean:** $PV_i=CF_i\,e^{-r(t_i)t_i}$ is today's value of cash flow $i$; $t_i\,PV_i/P_0$ is that cash flow's share of the price risk; $T_g(t_i)$ is how much of that share tent $g$ picks up.
+
+**Put in the numbers:** for the 3Y tent, $T_3(3)=1$ and $T_3(4)=\tfrac12$, so $KRD_{3Y}\approx1\times0.132980+\tfrac12\times0.166481=0.216221$, the value the bumps gave in Step 2. Now add over all tents. Because $\sum_g T_g(t_i)=1$ at every cash-flow date, each share is handed out exactly once, and $\sum_g KRD_g\approx\sum_i t_i\,PV_i/P_0$, which is the duration for a parallel shift of continuous zero rates (the Fisher–Weil duration): $0.050048+0.094422+0.132980+0.166481+4.083968=4.527899$, which is $D=4.527900$ up to rounding of the pieces. The gap between the bumped sum and $D$ is of order $h^2$, below $10^{-8}$ at 1bp.
+
+There is a second reason tents are the natural bump here. The curve itself is a straight line between poles, so **lifting one pole's zero rate and redrawing the straight lines adds exactly $h\,T_g(t)$**. In the lab the curve is literally $r(t)=\sum_k r_k\,T_k(t)$. With linear interpolation, “bump one node and rebuild” and “add a tent” are the same thing.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Bumping with boxes (step shapes) instead of tents | The shapes do not add up to a flat roof, so the KRDs do not add up to $D$ | Use tents, or any set of shapes with $\sum_g T_g(t)=1$ |
+| Forgetting the end rules | Cash flows before the first or after the last pole feel no tent; the KRDs add up to less than $D$ | First tent flat to the left, last tent flat to the right |
+| Comparing KRDs from two different grids | A 5Y KRD on $\lbrace1,5,10\rbrace$ includes risk that a finer grid puts at 2Y and 3Y (4.298925 versus 4.167209) | Re-grid both onto one grid with @eq-regrid first |
+| Bumping market quotes but reporting “zero-rate” KRDs | Bumping a par yield and re-bootstrapping moves the zero curve in a different shape | Say which curve you bump; here, continuous zero rates |
+| A one-sided bump | The convexity error is of order $h$, not $h^2$ | Bump up and down and use @eq-krd |
+
+**Limits of the model.** Key-rate durations are first-order: they describe small moves, and a large move needs convexity as well. The numbers depend on the grid, so a KRD has no meaning without its grid. Tents match a curve that is linear in the zero rate; with other interpolation schemes (flat forwards, splines; see Hagan and West, 2006) lifting one node can move the curve far from that node, and “bump the node” no longer equals “add a tent”. For a floater, the projected coupons move with the curve too ([chapter 07](07-floaters-and-inflation-linkers.qmd)). For the textbook view of the same idea, see [DV01 and key-rate risk](../08-dv01-and-key-rate-risk.qmd) and [duration](../duration.qmd).
+
+## Memory card
+
+- Tent $T_g$: 1 at its pole, 0 at the neighbouring poles, straight in between; the end tents stay flat outwards.
+- $KRD_g=(P_{g,-h}-P_{g,+h})/(2hP_0)$: lift one tent up and down and reprice.
+- $\sum_g T_g(t)=1$, so $\sum_g KRD_g\approx D$: the pieces add up to the parallel duration.
+- Re-grid by closeness: $w^-=(g^+-g)/(g^+-g^-)$ to the left pole, the rest to the right; beyond the end, all to the end pole.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapters on measuring interest-rate risk (duration, convexity and key-rate duration). Luenberger, *Investment Science*, 2nd ed., Ch. 3 (duration) and Ch. 4 (term structure, and duration measured on a term structure).
+- Thomas S. Y. Ho, “Key Rate Durations: Measures of Interest Rate Risks”, *The Journal of Fixed Income* 2(2), 1992 (the original triangular key-rate shifts).
+- Patrick S. Hagan and Graeme West, “Interpolation Methods for Curve Construction”, *Applied Mathematical Finance* 13(2), 2006 (how the interpolation scheme changes what a node bump does).
+- *RiskMetrics — Technical Document*, 4th ed., 1996 (mapping cash flows onto a fixed set of vertices; it splits a cash flow so as to preserve its variance, a different rule from the distance shares above).
+
+[← Formula Stories](index.qmd) · [Next: Floaters and Inflation-Linked Bonds →](07-floaters-and-inflation-linkers.qmd)

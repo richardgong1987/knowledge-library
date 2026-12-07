@@ -1,0 +1,208 @@
+---
+title: "Forwards, Par Rates and Flat Forwards — A Road Trip With Speed Limits"
+description: "How spot rates chain into forward rates, how a flat-forward curve gives a rate for any date, and which coupon makes a new bond sell for exactly 100."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+A spot rate is the time-weighted average of the forward rates before it, $r_it_i=\sum_g f_{g-1,g}(t_g-t_{g-1})$. Keeping each forward flat between grid dates gives a rate for any date, and the par coupon $c=n\cdot100\,(1-DF_N)/\sum_i DF_i$ is the coupon that makes a bond worth exactly 100.
+:::
+
+## The story
+
+Mia's screen shows the Town Hall curve at three dates: 4% for one year, 5% for two and 5.5% for three, all quoted once a year. As [continuous rates](01-continuous-compounding.qmd) these are $r_1=\ln1.04=0.039221$, $r_2=\ln1.05=0.048790$ and $r_3=\ln1.055=0.053541$.
+
+Leo frowns at the screen. “Two-year money earns 4.88% a year and one-year money earns 3.92%. So what does the **second** year earn on its own? And Town Hall owes a coin in 18 months. No bond ends at 18 months. What rate does that coin get?”
+
+Grandpa Ben grabs the car keys. “Road trip. One hour of driving stands for one year, and 10 km/h stands for 1% a year. Then rate × time is the **distance** you have driven.”
+
+The speed limit changes every hour: 39.2 km/h, then 58.4, then 63.0. The dashboard shows the **average** speed since home. Halfway through the second hour Leo leans forward: “The sign says 58.4 but the dashboard says 45.6. Which one is the rate?”
+
+![Scene 1. Each leg has its own speed limit, the forward rate. The dashboard shows the average since home, the spot rate.](images/02-road-trip.svg){fig-alt="A road from Maple Town to the coast in three one-hour legs with speed signs 39.2, 58.4 and 63.0 km/h, the forward rates 3.92%, 5.84% and 6.30%. Dashboards at the towns read 39.2, 48.8 and 53.5 km/h, the spot rates 3.92%, 4.88% and 5.35%. Mia's car, 1.5 hours from home, shows 45.6 km/h."}
+
+“Both,” says Ben. “The sign is the speed **on this leg**: that is the forward rate. The dashboard is the average **since home**: that is the spot rate. And between towns the car holds its speed, so after 1.5 hours you have gone $39.2+29.2=68.4$ km, an average of 45.6 km/h.” That answers Leo's second question: the 18-month coin gets 4.56%.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Your average speed on a bike ride
+
+Ride 10 km in the first hour and 20 km in the second. Your average speed is $30\div2=15$ km/h, although you never rode at exactly 15. The speed in one hour is a **forward rate**. The average since you set off is a **spot rate**. To find how fast you rode in the second hour, take the total distance after two hours and subtract the distance after one: $30-10=20$.
+
+A **par rate** is a fair price tag. It is the coupon that makes a new bond weigh exactly the 100 that a buyer pays for it.
+:::
+
+## The formula, one piece at a time
+
+Write the grid dates as $0=t_0<t_1<t_2<\dots$ (years from today), the continuous spot rate to $t_i$ as $r_i$, and the forward rate on the leg from $t_{i-1}$ to $t_i$ as $f_{i-1,i}$.
+
+### Step 1 — chain a spot rate and a forward rate
+
+A coin paid at $t_i$ can be shrunk to today in one go, $e^{-r_it_i}$, or in two legs: first over the extra stretch at the forward rate, then back from $t_{i-1}$ at the old spot rate. Both must give the same price, and [exponents add](01-continuous-compounding.qmd#why-pricing-systems-love-continuous-rates), so
+
+$$
+r_i\,t_i = r_{i-1}\,t_{i-1} + f_{i-1,i}\,(t_i-t_{i-1})
+\qquad\Longrightarrow\qquad
+f_{i-1,i} = \frac{r_i\,t_i-r_{i-1}\,t_{i-1}}{t_i-t_{i-1}}
+$$ {#eq-chain}
+
+**What the symbols mean:**
+
+- $r_i\,t_i$ is the distance driven by $t_i$: total rate × time, so $DF(t_i)=e^{-r_it_i}$;
+- $r_{i-1}\,t_{i-1}$ is the distance already driven at the previous grid date;
+- $f_{i-1,i}$ is the speed on the new leg, the forward rate, and $t_i-t_{i-1}$ is the leg's length;
+- the first leg starts today, so $f_{0,1}=r_1$.
+
+**Put in the numbers:**
+
+| Leg | Distance at the end | Minus distance at the start | ÷ length | Forward rate |
+|---|---:|---:|---:|---:|
+| 0 → 1 | $0.039221\times1=0.039221$ | 0 | 1 | $f_{0,1}=0.039221$ |
+| 1 → 2 | $0.048790\times2=0.097580$ | 0.039221 | 1 | $f_{1,2}=0.058360$ |
+| 2 → 3 | $0.053541\times3=0.160622$ | 0.097580 | 1 | $f_{2,3}=0.063042$ |
+
+These are the speed signs in Scene 1: 39.2, 58.4 and 63.0 km/h. The second year alone earns 5.84%, much more than the 4.88% average, because the first year earned so little.
+
+### Step 2 — a spot rate is the average of the forwards before it
+
+Run @eq-chain backwards from $t_i$ to today and add up the legs:
+
+$$
+r_i = \frac{1}{t_i}\sum_{g=1}^{i} f_{g-1,g}\,(t_g-t_{g-1})
+$$ {#eq-spot-average}
+
+**What the symbols mean:** $g$ counts the legs from the first up to the $i$-th; each forward $f_{g-1,g}$ is weighted by the time spent on its leg, $t_g-t_{g-1}$; the sum is the total distance, and dividing by the total time $t_i$ turns it into the average speed on the dashboard.
+
+**Put in the numbers:** $r_3=(0.039221\times1+0.058360\times1+0.063042\times1)\div3=0.160622\div3=0.053541$, which is $\ln1.055$, the 3-year quote. On the road: $(39.2+58.4+63.0)\div3=53.5$ km/h.
+
+### Step 3 — between grid dates, keep the forward flat
+
+A coin at 1.5 years sits inside the leg from year 1 to year 2. The **flat-forward** rule says the speed does not change inside a leg. Stop the sum in @eq-spot-average at $x$ instead of at a grid date:
+
+$$
+r_x = \frac{1}{x}\sum_{g=1}^{i} f_{g-1,g}\,\bigl(\min(t_g,x)-t_{g-1}\bigr),
+\qquad t_{i-1}<x\le t_i
+$$ {#eq-flat-forward}
+
+**What the symbols mean:** $x$ is any time in years, here between the grid dates $t_{i-1}$ and $t_i$; $r_x$ is the spot rate for a coin paid at $x$; $\min(t_g,x)$ cuts the last leg short at $x$, so every earlier leg counts in full and the current leg counts only up to $x$. The same rule in one line: $r_x\,x=r_{i-1}t_{i-1}+f_{i-1,i}\,(x-t_{i-1})$.
+
+**Put in the numbers:** for $x=1.5$ we have $i=2$, so
+
+- $r_{1.5}=\bigl(0.039221\times(1-0)+0.058360\times(1.5-1)\bigr)\div1.5=(0.039221+0.029180)\div1.5=0.068401\div1.5=$ **0.045600**;
+- $DF(1.5)=e^{-0.068401}=0.933886$;
+- before the first grid date only the first leg counts, so $r_{0.5}=r_1=0.039221$ and $DF(0.5)=0.980581$.
+
+![Scene 2. The forward is a staircase, the spot rate a smooth curve. At 1.5 years the flat-forward rule reads 4.56%.](images/02-flat-forward-staircase.svg){fig-alt="A chart from today to year 3 with a rate axis starting at 3.6%. The forward staircase steps from 3.92% to 5.84% to 6.30%. The spot curve passes 3.92%, 4.88% and 5.35% at years 1, 2 and 3. At 1.5 years the flat-forward rate is 4.56%; a straight line between the 1-year and 2-year spot rates gives 4.40%, 16 bp lower."}
+
+A tempting shortcut is a straight line between the spot rates: $(0.039221+0.048790)\div2=0.044005$, which is **16 bp lower** and gives $DF(1.5)=0.936123$. Both are interpolation rules; they disagree because they assume different speeds inside the leg. Flat forwards are linear interpolation of $r\,t=-\ln DF$, which Hagan and West (2006) call *raw interpolation*. Whatever rule a curve uses, every price taken from it must use the same rule.
+
+### Step 4 — the par rate: which coupon sells for exactly 100?
+
+Town Hall wants to sell a new 2-year bond at exactly 100. It needs the coupon that makes the bond's shrunk coins add up to 100. With $n$ coupons a year, each coupon is $c/n$:
+
+$$
+100 = \sum_{i=1}^{N}\frac{c}{n}\,DF_i + 100\,DF_N
+\qquad\Longrightarrow\qquad
+c = \frac{n\cdot100\,(1-DF_N)}{\sum_{i=1}^{N} DF_i}
+$$ {#eq-par-rate}
+
+**What the symbols mean:**
+
+- $c$ is the coupon per 100 of face per year; it is the **par rate** in percent;
+- $n$ is the number of coupons a year, $N$ the number of coupon dates left, and the dates are $t_i=i/n$;
+- $DF_i=e^{-r_it_i}$ is the discount factor of the $i$-th coupon date, read from the curve (with @eq-flat-forward between grid dates);
+- $100\,DF_N$ is today's value of the face paid at the end, so $100\,(1-DF_N)$ is what the coupons must be worth.
+
+**Put in the numbers:** once a year ($n=1$, $N=2$), with $DF_1=0.961538$ and $DF_2=0.907029$:
+
+- $c=1\times100\times(1-0.907029)\div(0.961538+0.907029)=100\times0.092971\div1.868568=$ **4.9755**;
+- check: $4.9755\times0.961538=4.7841$ and $104.9755\times0.907029=95.2159$, together $100.0000$.
+
+![Scene 3. The par coupon levels the scale: the buyer's 100 against the bond's shrunk coins.](images/02-par-rate-scale.svg){fig-alt="Town Hall asks which coupon makes its new 2-year bond sell for 100. A balance scale holds 100 on the left pan and the coins 4.9755 × 0.9615 = 4.7841 and 104.9755 × 0.9070 = 95.2159 on the right, together 100.0000. A note says that paid twice a year, 2.4576 every six months balances, a par rate of 4.9151%."}
+
+Government bonds in many markets, US Treasury notes among them, pay **twice a year**, so a par curve built from them usually uses $n=2$. Then the bond has four coupon dates, and two of them fall between grid dates:
+
+| Date $t_i$ | 0.5 | 1 | 1.5 | 2 |
+|---|---:|---:|---:|---:|
+| $DF_i$ (flat forward) | 0.980581 | 0.961538 | 0.933886 | 0.907029 |
+
+The discount factors add up to 3.783035, so $c=2\times100\times0.092971\div3.783035=$ **4.9151**: a coupon of 2.4576 every six months. It is smaller than 4.9755 only because it is paid more often. Translated to once a year, $(1+0.049151/2)^2-1=4.9755\%$, the same as before to four decimals.
+
+## Check it with the lab
+
+The lab [02-forwards-par-rates-and-flat-forwards.py](labs/02-forwards-par-rates-and-flat-forwards.py) checks every number on this page and prints `OK`. Its three formulas:
+
+```python
+def forwards_from_spots(times, spots):
+    """Forward on each segment: the extra distance r*t divided by the extra time."""
+    forwards, start, distance = [], 0.0, 0.0
+    for t, r in zip(times, spots):
+        forwards.append((r * t - distance) / (t - start))
+        start, distance = t, r * t
+    return forwards
+
+
+def flat_forward_spot(x, times, forwards):
+    """Spot rate at x (0 < x <= last time) when each forward stays flat on its segment."""
+    starts = [0.0] + times[:-1]
+    distance = sum(f * (min(end, x) - start)
+                   for start, end, f in zip(starts, times, forwards) if start < x)
+    return distance / x
+
+
+def par_rate(discount_factors, payments_per_year):
+    """Coupon a year, per 100 face, that makes the bond worth exactly 100."""
+    n = payments_per_year
+    return n * 100 * (1 - discount_factors[-1]) / sum(discount_factors)
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/02-forwards-par-rates-and-flat-forwards.py
+OK
+```
+
+## Why the par rate sits just below the 2-year rate
+
+The 2-year spot rate quotes 5%, yet the 2-year par coupon is 4.9755%. The reason is that a par rate is another **average of the forwards**, with different weights. The face part telescopes, $1-DF_N=\sum_{i=1}^{N}(DF_{i-1}-DF_i)$ with $DF_0=1$, and putting that into @eq-par-rate gives
+
+$$
+\frac{c}{100}=\sum_{i=1}^{N} w_i\,F_i,
+\qquad
+w_i=\frac{DF_i}{\sum_{j=1}^{N}DF_j},
+\qquad
+F_i=n\left(\frac{DF_{i-1}}{DF_i}-1\right)
+$$ {#eq-par-average}
+
+**What the symbols mean:** $F_i$ is the forward rate for coupon period $i$, quoted with the bond's own frequency $n$, so it is what one coin earns from one coupon date to the next; $w_i$ is the share of all the discount factors that falls on date $i$, so the weights add up to 1; $j$ is a second counter for the sum.
+
+**Put in the numbers:** once a year, $F_1=1\div0.961538-1=0.04$ and $F_2=0.961538\div0.907029-1=0.060096$ (that is $e^{0.058360}-1$). The weights are $w_1=0.5146$ and $w_2=0.4854$, so $c=100\times(0.5146\times0.04+0.4854\times0.060096)=4.9755$.
+
+The 2-year spot rate gives both years **equal** weight, $1.04\times1.060096=1.05^2$. The par coupon leans towards the nearer year, because nearer coins are worth more ($w_1>w_2$). On this rising curve the nearer year has the lower forward, so the par rate sits below the spot rate. On a falling curve it sits above.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Averaging two spot rates to get the forward | $(3.92\%+4.88\%)\div2=4.40\%$, but the second year earns 5.84% | Weight by time: @eq-chain |
+| Reading the forward as a forecast | 5.84% is the rate today's prices lock in for year 2; it also carries any term premium | Use forwards to price and hedge, not to predict |
+| Interpolating spot rates in a straight line on a flat-forward curve | $r_{1.5}=4.40\%$ instead of 4.56%; $DF(1.5)=0.936123$ instead of 0.933886 | Use the curve's own rule, @eq-flat-forward, for every date |
+| Comparing a twice-a-year par rate with a once-a-year one | 4.9151% and 4.9755% look different but are the same growth | Translate to one frequency first ([chapter 01](01-continuous-compounding.qmd)) |
+| Discounting every coin at the par rate | Coins at different dates need different discount factors | A par rate summarises the curve; price with each $DF_i$ |
+
+**Limits of the model.** Flat forwards make the forward curve a staircase that jumps at every grid date (3.92% → 5.84% → 6.30%). That is fine for discounting coins, but crude for anything that depends on the forward itself, such as a floating coupon set in 1.5 years. A straight line through spot rates is worse for forwards: inside the second year the forward climbs from 4.88% just after year 1 to 6.79% just before year 2, then drops, a sawtooth. Smoother schemes, such as the monotone convex method in Hagan and West (2006), trade some simplicity for a continuous forward curve. Before $t_1$ the curve uses $f_{0,1}=r_1$; beyond the last grid date conventions differ (keep the last forward flat, or keep the spot rate flat), so say which. Real coupon dates follow the bond's calendar and day count, not exact half-years.
+
+## Memory card
+
+- Forward = extra distance ÷ extra time: $f_{i-1,i}=(r_it_i-r_{i-1}t_{i-1})/(t_i-t_{i-1})$.
+- Spot = time-weighted average of the forwards before it.
+- Flat forward: $r_x\,x=r_{i-1}t_{i-1}+f_{i-1,i}\,(x-t_{i-1})$, a straight line in $-\ln DF$.
+- Par coupon: $c=n\cdot100\,(1-DF_N)/\sum DF_i$, a discount-factor-weighted average of the forwards.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., Ch. 4 (spot rates, forward rates and the term structure). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapter on the structure of interest rates (spot, forward and par yield curves).
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: forward rates and par yield).
+- Patrick S. Hagan and Graeme West (2006), “Interpolation Methods for Curve Construction”, *Applied Mathematical Finance* 13(2), 89–129 (raw interpolation, that is flat forwards, and the monotone convex method).
+- TreasuryDirect, “Treasury Notes” (US Treasury notes pay interest every six months).
+
+[← Formula Stories](index.qmd) · [Next: Bootstrapping From Real Bond Prices →](03-bootstrapping-from-bond-prices.qmd)

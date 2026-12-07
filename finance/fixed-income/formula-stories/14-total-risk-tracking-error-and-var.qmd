@@ -1,0 +1,224 @@
+---
+title: "Total Risk, Tracking Error and VaR — One Number for a Whole Fund"
+description: "How a factor risk model combines exposures, a factor covariance matrix and specific risk into a fund's yearly total risk, its tracking error against a benchmark, and a one-month value at risk."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+$\text{TotalRisk}=\sqrt{12\,wECE^{\mathsf T}w^{\mathsf T}+wSw^{\mathsf T}}$: send the fund's factor exposures through the monthly factor covariance, scale by twelve months, add the yearly specific risk and take the square root. Use fund-minus-benchmark weights instead and you get the **tracking error**; multiply the monthly volatility by a normal quantile and you get the one-month **value at risk**.
+:::
+
+## The story
+
+The Acorn Fund's board meets once a year. This year it sends Mia two questions, and Leo carries the note into her office:
+
+1. “How bumpy could next year be?”
+2. “How far could we drift from our benchmark, the Maple Town Bond Index?”
+
+Mia already has every ingredient. From [chapter 12](12-factor-exposures-and-returns.qmd): each holding's exposures to four factors (the 2-year zero, the 5-year zero, the market spread and EUR/USD). From [chapter 13](13-ewma-volatility-and-currency-triangles.qmd): how much the factors wobble and how they wobble together. She also has a yearly **specific** risk for each issuer. The \$10,000,000 fund holds 80% Sunny Bakery bond and 20% euro bill. The index holds 30% Sunny Bakery bond and 70% Town Hall 3-year zero-coupon bond.
+
+“I'll put everything into one machine,” says Mia, “and one number comes out.”
+
+![Scene 1. The risk recipe: exposures, through the covariance, times twelve months, plus specific risk, then the square root.](images/14-risk-recipe-machine.svg){fig-alt="A machine with numbered stages. The fund's exposures, 0.60 to the 2-year zero, 0.48 to the 5-year zero, 5.40 to the market spread and 0.20 to EUR/USD, go through x C x transposed: 0.9543 percent squared for one month. Times 12 months gives 11.452. Adding specific risk, 0.8 times 2.5 percent squared, 4.00, gives 15.452, and the square root gives a total risk of 3.93 percent a year. Leo brings the board's question; Mia says about one year in six could be worse than minus 3.93 percent."}
+
+As before, all weights, volatilities, correlations and specific risks are made-up illustrative values.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## A car in a lane
+
+Think of the fund as a car on a windy road. **Total risk** is how far the car could swerve from where it would be if nothing happened. **Tracking error** is how far it could drift from the middle of its lane, where the benchmark car drives. When a gust pushes both cars the same way, they stay side by side: total risk is big, but tracking error is small.
+
+Wobbles that come from different gusts do not simply add up. Two independent pushes of 3 steps sideways and 4 steps forward move you 5 steps, not 7 (Pythagoras: $3^2+4^2=5^2$). Risk works the same way: the **squares** add, so Mia always adds variances and takes the square root at the very end.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — put every exposure on the covariance grid
+
+Mia's covariance matrix has rate factors only at 2 and 5 years. The index's Town Hall zero matures in 3 years, which falls between them, so its exposure is shared between the two neighbours by closeness:
+
+$$
+E(g_-)=E(g)\,\frac{g_+-g}{g_+-g_-},\qquad
+E(g_+)=E(g)\,\frac{g-g_-}{g_+-g_-}
+$$ {#eq-split-exposure}
+
+**What the symbols mean:** $g$ is the maturity of the exposure (3 years); $g_-<g<g_+$ are the nearest grid points below and above it (2 and 5 years); $E(g)$ is the exposure in zero-coupon pieces, as in chapter 12. This is the same rule that [re-grids key-rate durations](06-key-rate-tents.qmd).
+
+**Put in the numbers:** one 3-year zero has $E(3)=1$, so $E(2)=1\times(5-3)\div(5-2)=$ **0.667** and $E(5)=1\times(3-2)\div(5-2)=$ **0.333**. Two things are kept: the amount of zero, $0.667+0.333=1$, and the duration, $2\times0.667+5\times0.333=3$.
+
+The exposure matrix $E$ has one row per holding and one column per factor:
+
+| Holding | 2-year zero | 5-year zero | market spread | EUR/USD |
+|---|---:|---:|---:|---:|
+| Sunny Bakery bond (chapter 12) | 0.75 | 0.60 | 6.75 | 0 |
+| Town Hall 3-year zero | 0.667 | 0.333 | 0 | 0 |
+| one-month euro bill | 0 | 0 | 0 | 1 |
+
+### Step 2 — the fund's exposures
+
+$$
+x=w\,E,\qquad x_k=\sum_i w_i\,E_{ik}
+$$ {#eq-fund-exposures}
+
+**What the symbols mean:** $w$ is the row of the fund's weights, one per holding; $E_{ik}$ is holding $i$'s exposure to factor $k$; $x_k$ is the whole fund's exposure to factor $k$, the weighted sum down column $k$.
+
+**Put in the numbers:** with $w=(0.8,\;0,\;0.2)$, $x=(0.8\times0.75,\;0.8\times0.60,\;0.8\times6.75,\;0.2\times1)=$ **(0.60, 0.48, 5.40, 0.20)**. The fund's rate duration is $2\times0.60+5\times0.48=3.60$ years. The index's exposures are $(0.6917,\;0.4133,\;2.025,\;0)$, a duration of 3.45 years.
+
+### Step 3 — one month of factor risk, then a year
+
+$$
+\sigma^2_{\text{month}}=x\,C\,x^{\mathsf T}=\sum_j\sum_k x_j\,C_{jk}\,x_k,
+\qquad
+\sigma^2_{\text{year}}=12\;x\,C\,x^{\mathsf T}
+$$ {#eq-factor-variance}
+
+**What the symbols mean:** $C$ is the **monthly** factor covariance matrix, with entries $C_{jk}=\rho_{jk}\,\sigma_j\,\sigma_k$; $x^{\mathsf T}$ is $x$ written as a column; the double sum visits every pair of factors, so a pair that moves together adds risk and a pair that moves oppositely removes some. Twelve independent months add twelve equal variances, so the yearly variance is 12 times the monthly one and the volatility grows by $\sqrt{12}$.
+
+**Put in the numbers:** the volatilities and correlations come from chapter 13, rounded, except the three marked illustrative.
+
+| | 2-year zero | 5-year zero | market spread | EUR/USD |
+|---|---:|---:|---:|---:|
+| volatility a month | 0.54% | 1.00% | 0.052% | 2.4% |
+| correlation with 2-year zero | 1 | 0.85 | −0.05 (illustrative) | 0.10 (illustrative) |
+| correlation with 5-year zero | 0.85 | 1 | −0.07 | 0.15 |
+| correlation with market spread | −0.05 | −0.07 | 1 | −0.10 (illustrative) |
+
+So, in $\%^2$, $C_{2y,2y}=0.54^2=0.2916$, $C_{2y,5y}=0.85\times0.54\times1.00=0.459$, $C_{2y,S}=-0.0014$ and $C_{2y,\text{EUR}}=0.1296$. The 2-year entry of $xC$ is $0.60\times0.2916+0.48\times0.459+5.40\times(-0.0014)+0.20\times0.1296=0.4136$. The other columns work the same way:
+
+| Factor $k$ | $x_k$ | $(xC)_k$ | $x_k\,(xC)_k$ | Share of the risk |
+|---|---:|---:|---:|---:|
+| 2-year zero | 0.60 | 0.4136 | 0.2482 | 26% |
+| 5-year zero | 0.48 | 0.8077 | 0.3877 | 41% |
+| market spread | 5.40 | 0.0095 | 0.0514 | 5% |
+| EUR/USD | 0.20 | 1.3352 | 0.2670 | 28% |
+| **Total** $x\,C\,x^{\mathsf T}$ | | | **0.9543** $\%^2$ | 100% |
+
+One month: $\sqrt{0.9543}=0.98\%$. One year: $12\times0.9543=$ **11.452** $\%^2$, a factor volatility of 3.38%. The spread exposure is the biggest number in $x$, yet it brings only 5% of the risk, because the spread factor itself barely wobbles (0.052% a month).
+
+### Step 4 — add specific risk: total risk
+
+$$
+\text{TotalRisk}=\sqrt{12\;wECE^{\mathsf T}w^{\mathsf T}+w\,S\,w^{\mathsf T}}
+$$ {#eq-total-risk}
+
+**What the symbols mean:** $wECE^{\mathsf T}w^{\mathsf T}$ is the same as $xCx^{\mathsf T}$ from Step 3; $S$ is the **yearly** specific covariance matrix, one row and column per holding, holding the variance of each issuer's own news; specific returns are assumed uncorrelated with the factors, and here also between different issuers, so $S$ has only diagonal entries; $\text{TotalRisk}$ is the fund's volatility over one year.
+
+**Put in the numbers:** specific volatilities of 2.5% a year for the Bakery bond, 0.4% for the Town Hall zero and 0 for the one-month bill give $wSw^{\mathsf T}=(0.8\times2.5\%)^2=4.00\,\%^2$. Then $\text{TotalRisk}=\sqrt{11.452+4.00}=\sqrt{15.452}=$ **3.93%** a year. If yearly returns are normal around zero, a year worse than −3.93% happens about one year in six (the chance of falling more than one $\sigma$ below the middle is 15.87%). Two bonds of the **same** issuer would get an off-diagonal entry in $S$, because they share the same news.
+
+### Step 5 — tracking error: the same recipe with the bets
+
+![Scene 2. Fund basket minus benchmark basket leaves the basket of bets, and only the bets drive the tracking error.](images/14-three-baskets.svg){fig-alt="Three baskets. The fund holds 80 percent Bakery bond, 0 percent Town Hall 3-year zero and 20 percent euro bill. The benchmark holds 30, 70 and 0 percent. Fund minus benchmark leaves the bets plus 50, minus 70 and plus 20 percent. Total risks are 3.93 percent for the fund and 2.74 percent for the benchmark; the tracking error, from the bets, is 2.15 percent, not the difference of 1.19 percent. Leo compares total risk to a car swerving and tracking error to drifting from the middle of the lane."}
+
+$$
+TE=\sqrt{12\;aECE^{\mathsf T}a^{\mathsf T}+a\,S\,a^{\mathsf T}},\qquad a=w_{\text{fund}}-w_{\text{bench}}
+$$ {#eq-tracking-error}
+
+**What the symbols mean:** $a$ is the row of **active weights**, what the fund holds minus what the benchmark holds; a negative entry means the fund holds less than the index; $TE$ is the yearly volatility of the fund's return **minus** the benchmark's return. Everything else is as in @eq-total-risk.
+
+**Put in the numbers:** $a=(0.8-0.3,\;0-0.7,\;0.2-0)=(+0.5,\;-0.7,\;+0.2)$. Its exposures are $aE=(-0.0917,\;0.0667,\;3.375,\;0.20)$: the rate bets almost cancel (3.60 versus 3.45 years of duration), so the spread and the euro drive the tracking error. Then $aECE^{\mathsf T}a^{\mathsf T}=0.2497\,\%^2$, twelve months give $2.9966$, and $aSa^{\mathsf T}=0.5^2\times2.5^2+0.7^2\times0.4^2=1.5625+0.0784=1.6409$. So $TE=\sqrt{2.9966+1.6409}=\sqrt{4.6375}=$ **2.15%** a year. The index's own total risk is 2.74%, and $3.93\%-2.74\%=1.19\%$ is **not** the tracking error: the two cars do not swerve in step, so the gap between them can be wider than the difference of their swerves. [Tracking error and attribution](../../portfolio/04-tracking-error-attribution.qmd) measures the same quantity from past returns.
+
+### Step 6 — one-month value at risk
+
+$$
+\text{VaR}_c=z_c\,\frac{\text{TotalRisk}}{\sqrt{12}}\times V
+$$ {#eq-var}
+
+**What the symbols mean:** $c$ is the confidence level (95% or 99%); $z_c$ is the normal quantile, the number of standard deviations that a normal variable exceeds with probability $1-c$ (`statistics.NormalDist().inv_cdf(c)`); dividing by $\sqrt{12}$ turns the yearly volatility back into a monthly one; $V$ is the fund's value; $\text{VaR}_c$ is the one-month loss that is exceeded with probability $1-c$, assuming normal returns centred on zero.
+
+**Put in the numbers:** one month's volatility is $3.93\%\div\sqrt{12}=1.135\%$, or \$113,474 on \$10,000,000.
+
+| Confidence $c$ | $z_c$ | Loss as % of the fund | VaR in dollars | Read it as |
+|---|---:|---:|---:|---|
+| 95% | 1.6449 | $1.6449\times1.135\%=1.87\%$ | **\$186,649** | one month in 20 loses more |
+| 99% | 2.3263 | $2.3263\times1.135\%=2.64\%$ | **\$263,981** | one month in 100 loses more |
+
+Chapter 12's month, a loss of \$87,636, was only $0.8764\%\div1.135\%=0.77$ standard deviations: an ordinary bad month, well inside the 95% line.
+
+![Scene 3. The 95% and 99% value at risk cut off the left tail of next month's bell curve.](images/14-var-bell.svg){fig-alt="A bell curve of next month's return, centred on 0 with a one-month volatility of 1.135 percent. A dashed line at minus 1.87 percent marks the 95 percent VaR, a loss of 186,649 dollars; a dashed line at minus 2.64 percent marks the 99 percent VaR, a loss of 263,981 dollars. Last month's loss of 87,636 dollars, minus 0.88 percent, sits inside the bell. Grandpa Ben says VaR marks where bad months start, not how bad the worst one can get."}
+
+## Check it with the lab
+
+The lab [14-total-risk-tracking-error-and-var.py](labs/14-total-risk-tracking-error-and-var.py) checks every number on this page with plain lists of lists, no matrix library, and prints `OK`. The core is three small functions:
+
+```python
+def split_exposure(exposure, years, lower, upper):
+    """Share an exposure between the two covariance grid points around it."""
+    to_lower = exposure * (upper - years) / (upper - lower)
+    to_upper = exposure * (years - lower) / (upper - lower)
+    return to_lower, to_upper
+```
+
+```python
+def quadratic_form(x, matrix):
+    """x M x^T: a vector times a matrix times the same vector."""
+    return sum(x[j] * matrix[j][k] * x[k]
+               for j in range(len(x)) for k in range(len(x)))
+
+
+def total_risk(weights, exposures, monthly_cov, annual_specific):
+    """sqrt(12 * w E C E^T w^T + w S w^T): one year's volatility."""
+    factor_variance = 12 * quadratic_form(fund_exposures(weights, exposures), monthly_cov)
+    return sqrt(factor_variance + quadratic_form(weights, annual_specific))
+```
+
+```python
+def value_at_risk(annual_risk, confidence, fund_value):
+    """One-month loss not exceeded with probability `confidence` (normal returns)."""
+    z = NormalDist().inv_cdf(confidence)
+    return z * annual_risk / sqrt(12) * fund_value
+```
+
+The tracking error is `total_risk(active, exposures, monthly_cov, specific)`: the same function with different weights.
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/14-total-risk-tracking-error-and-var.py
+OK
+```
+
+## Why variances add and volatilities do not
+
+Every line of the recipe rests on one rule for the variance of a sum:
+
+$$
+\operatorname{Var}(X+Y)=\operatorname{Var}X+\operatorname{Var}Y+2\,\rho_{XY}\,\sigma_X\,\sigma_Y
+$$
+
+**What the symbols mean:** $X$ and $Y$ are two pieces of the fund's return; $\sigma_X$, $\sigma_Y$ are their volatilities and $\rho_{XY}$ their correlation. With many pieces the same rule, applied to every pair, is the double sum $xCx^{\mathsf T}$. With $\rho=0$ the cross term vanishes: that is why twelve independent months give $12\times$ the variance, and why specific risk, independent of the factors, is simply added.
+
+**Put in the numbers:** the fund's 2-year piece wobbles $0.60\times0.54\%=0.324\%$ a month and its 5-year piece $0.48\times1.00\%=0.48\%$. Together:
+
+- if they always moved together ($\rho=1$): $0.324\%+0.48\%=0.804\%$, plain addition;
+- with the estimated $\rho=0.85$: $\sqrt{0.324^2+0.48^2+2\times0.85\times0.324\times0.48}=0.774\%$;
+- if they were independent ($\rho=0$): $\sqrt{0.324^2+0.48^2}=0.579\%$.
+
+Adding volatilities is only right when correlation is exactly 1. Every correlation below 1 is diversification, which is why the board's single number is smaller than the sum of its parts.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Adding volatilities | 0.804% instead of 0.774% for just two pieces; far worse for a whole fund | Add variances (with covariances), take the root last |
+| Multiplying the specific risk by 12 as well | It is already yearly: $\sqrt{11.452+48}=7.71\%$ instead of 3.93% | Scale only the monthly factor part |
+| Tracking error as fund risk minus benchmark risk | 1.19% instead of 2.15% | Run the recipe on the active weights $a$ |
+| Dropping an exposure that sits between grid points | The Town Hall zero's rate risk would vanish | Split it with @eq-split-exposure |
+| Reading VaR as the worst case | A month beyond the 95% line can lose much more than \$186,649 | Also look at expected shortfall and stress tests |
+
+**Limits of the model.** The $\sqrt{12}$ rule assumes independent months; trends make a year riskier and mean reversion makes it calmer. VaR here assumes normal returns centred on zero: real bond returns have fatter tails, and the fund's carry shifts the centre slightly to the right. Exposures are linear, so bonds with options need full repricing. The covariance is estimated from the past (chapter 13), and correlations tend to jump towards 1 in a crisis, exactly when the number matters most. [VaR, expected shortfall and stress tests](../../portfolio/05-var-expected-shortfall-stress.qmd) covers what VaR cannot see.
+
+## Memory card
+
+- Exposures: $x=wE$, after splitting off-grid maturities between the neighbouring grid points.
+- Total risk: $\sqrt{12\,xCx^{\mathsf T}+wSw^{\mathsf T}}$; here 3.93% a year.
+- Tracking error: the same with $a=w_{\text{fund}}-w_{\text{bench}}$; here 2.15%, not $3.93\%-2.74\%$.
+- One-month VaR: $z_c\times\text{TotalRisk}/\sqrt{12}\times V$; here \$186,649 at 95% and \$263,981 at 99%.
+- Add variances, never volatilities, and take the square root last.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., chapter “Mean-Variance Portfolio Theory” (variance of a portfolio) and chapter “Models and Data” (factor models). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapter on multi-factor fixed-income risk models (total risk and tracking error).
+- *RiskMetrics — Technical Document*, 4th ed. (1996): the variance-covariance method for value at risk and the square-root-of-time rule.
+- John C. Hull, *Options, Futures, and Other Derivatives*, the chapter on value at risk and expected shortfall.
+
+[← Formula Stories](index.qmd) · [Next: Tracking Error and Attribution →](../../portfolio/04-tracking-error-attribution.qmd)

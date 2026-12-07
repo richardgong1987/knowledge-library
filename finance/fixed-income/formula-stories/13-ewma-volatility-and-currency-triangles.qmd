@@ -1,0 +1,212 @@
+---
+title: "EWMA Volatility and Currency Triangles — Fresh News Counts More"
+description: "How a risk model estimates factor volatilities and correlations with exponentially fading weights, builds a spread factor out of two curves, and changes a fund's base currency with the law of cosines."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Give month $i$ the weight $\lambda^{n-i}$, so recent months count most, and read off each factor's volatility $\sigma$ and each pair's correlation $\rho$. A factor that is a **difference** of two others (a spread, or a currency seen from a new base) then has $\sigma^2_{A-B}=\sigma_A^2+\sigma_B^2-2\rho\,\sigma_A\sigma_B$: the law of cosines.
+:::
+
+## The story
+
+In [chapter 12](12-factor-exposures-and-returns.qmd) Mia split last month's loss into factors. Now the board wants to know how big next month's surprises could be. For that Mia needs two facts about every factor: how much it **wobbles** (its volatility) and how it wobbles **together** with the others (its correlations).
+
+She has six months of returns for the 2-year and 5-year zero-coupon factors. The newest month is the one from chapter 12.
+
+“Easy,” says Leo. “Add them up and divide by six.”
+
+Grandpa Ben shakes his head. “If you want to know whether to take an umbrella tomorrow, last week's weather tells you much more than the weather a year ago. Give the fresh months more say, and let the old ones fade, like footprints in the snow.”
+
+![Scene 1. Each month back, a month's weight shrinks by the factor 0.9; after 6.58 months it is half as loud as the newest month.](images/13-fading-footprints.svg){fig-alt="Six bars for months 1 to 6, oldest on the left, with weights 12.6, 14.0, 15.6, 17.3, 19.2 and 21.3 percent; each is 0.9 times its right-hand neighbour. A dashed ghost bar at 6.58 months back is exactly half the newest bar: the half-life. Grandpa Ben gives his weather rule and Leo's newest footprints in the snow are the clearest."}
+
+The same afternoon a family in Japan asks for a version of the Acorn fund that keeps its books in **yen**. Every exchange rate Mia has is measured against the dollar. She will have to walk around a triangle of currencies (Scene 2).
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Footprints and a shortcut across the park
+
+**Footprints.** Fresh footprints in snow are sharp; old ones are blurred by new snow. Every month an old month's “footprint” keeps only 90% of its sharpness. Mia listens to each month as loudly as its footprint is sharp.
+
+**The shortcut.** Leo knows how far the school is from home, how far the park is from home, and the angle between the two roads. Without walking it, he can work out how far it is from the school to the park. In risk, a volatility is the length of a road and a correlation is the angle: correlation 1 means the same road (angle 0°), 0 means a right angle, and −1 means opposite directions.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — fading weights and the half-life
+
+$$
+w_i=\frac{\lambda^{\,n-i}}{\sum_{k=1}^{n}\lambda^{\,n-k}},\qquad i=1,\dots,n
+$$ {#eq-ewma-weights}
+
+**What the symbols mean:** $n$ is the number of months of history; $i=1$ is the oldest month and $i=n$ the newest; $\lambda$ (lambda) is the **decay factor**, between 0 and 1: each month further back multiplies the weight by $\lambda$; the sum in the denominator makes the weights add up to 1. The name **EWMA** means *exponentially weighted moving average*.
+
+**Put in the numbers:** with an illustrative $\lambda=0.9$ and $n=6$ the denominator is $1+0.9+0.81+0.729+0.6561+0.59049=4.68559$. The newest month gets $1\div4.68559=21.3\%$ and the oldest $0.59049\div4.68559=12.6\%$ (Scene 1); equal weights would give every month $1/6=16.7\%$.
+
+How fast does a month fade? Its **half-life** $h$ is the age at which its weight has halved:
+
+$$
+\lambda^{h}=\tfrac12\quad\Longrightarrow\quad h=\frac{\ln(1/2)}{\ln\lambda}
+$$ {#eq-half-life}
+
+**What the symbols mean:** $h$ is measured in the same unit as the data (months here); $\ln$ is the natural logarithm, which brings the exponent down.
+
+**Put in the numbers:** $h=-0.6931\div(-0.1054)=$ **6.58 months**. For comparison, the RiskMetrics Technical Document (1996) used $\lambda=0.94$ for one-day forecasts from daily data (a half-life of 11.2 days) and $\lambda=0.97$ for one-month forecasts. Our 0.9 and our six months are made up to keep the arithmetic visible.
+
+### Step 2 — weighted mean and volatility
+
+$$
+\mu=\sum_{i=1}^{n}w_i\,R_i,\qquad
+\sigma^2=\sum_{i=1}^{n}w_i\,R_i^{2}-\mu^2
+$$ {#eq-ewma-variance}
+
+**What the symbols mean:** $R_i$ is the factor's return in month $i$ (chapter 12's zero-coupon returns); $\mu$ (mu) is the weighted average return; $\sigma^2$ (sigma squared) is the weighted **variance**, “the average squared return minus the squared average”; its square root $\sigma$ is the monthly **volatility**.
+
+**Put in the numbers:** months 1–5 are made up; month 6 is chapter 12's month.
+
+| Month $i$ | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| weight $w_i$ | 12.6% | 14.0% | 15.6% | 17.3% | 19.2% | 21.3% |
+| 2-year zero $R_i$ | +0.60% | −0.40% | +0.50% | −0.60% | +0.70% | −0.38% |
+| 5-year zero $R_i$ | +1.50% | +0.20% | +0.80% | −1.70% | +0.60% | −0.47% |
+
+For the 2-year zero, $\mu=0.0471\%$ and $\sum w_iR_i^2=0.2938\,\%^2$ (read $\%^2$ as “percent times percent”). So $\sigma^2=0.2938-0.0022=0.2916\,\%^2$ and $\sigma_{2y}=$ **0.540%** a month. The same sums for the 5-year zero give $\mu=0.0625\%$ and $\sigma_{5y}=$ **1.000%**. The 5-year zero wobbles almost twice as much: it has more years for a rate change to act on.
+
+### Step 3 — correlation and covariance
+
+$$
+\rho_{XY}=\frac{\sum_i w_i\,R_{X,i}\,R_{Y,i}-\mu_X\,\mu_Y}{\sigma_X\,\sigma_Y},\qquad
+C_{XY}=\rho_{XY}\,\sigma_X\,\sigma_Y
+$$ {#eq-ewma-correlation}
+
+**What the symbols mean:** $X$ and $Y$ are two factors; the numerator is their weighted **covariance**, which is positive when they tend to move the same way in the same month; dividing by both volatilities gives the **correlation** $\rho$ (rho), always between −1 and 1; $C_{XY}$ is the covariance again, rebuilt from $\rho$ and the two volatilities: the entry Mia stores in the factor covariance matrix.
+
+**Put in the numbers:** $\sum_i w_iR_{2y,i}R_{5y,i}=0.45959\,\%^2$ and $\mu_{2y}\mu_{5y}=0.00294\,\%^2$, so $C=0.45665\,\%^2$ and $\rho=0.45665\div(0.5400\times1.0004)=$ **0.845**. The two zeros usually move together, but not always: in month 2 the 2-year zero lost 0.40% while the 5-year zero gained 0.20%, because the curve twisted. [Chapter 14](14-total-risk-tracking-error-and-var.qmd) uses these numbers rounded: $\sigma_{2y}=0.54\%$, $\sigma_{5y}=1.00\%$, $\rho=0.85$.
+
+### Step 4 — a factor made of two others: the market spread
+
+Chapter 12's market spread is the bank curve minus the Town Hall curve at 10 years. Mia has the history of both 10-year zeros, so she builds the spread factor as their **difference**:
+
+$$
+\sigma_{A-B}^2=\sigma_A^2+\sigma_B^2-2\,\rho_{AB}\,\sigma_A\,\sigma_B,
+\qquad
+\rho_{A-B,\,Z}=\frac{\rho_{AZ}\,\sigma_A-\rho_{BZ}\,\sigma_B}{\sigma_{A-B}}
+$$ {#eq-difference-factor}
+
+**What the symbols mean:** $A$ is the bank curve's 10-year zero return and $B$ the Town Hall 10-year zero return; $A-B$ is their difference; $Z$ is any third factor. Both formulas follow from two rules: $\operatorname{Var}(A-B)=\operatorname{Var}A+\operatorname{Var}B-2\operatorname{Cov}(A,B)$ and $\operatorname{Cov}(A-B,Z)=\operatorname{Cov}(A,Z)-\operatorname{Cov}(B,Z)$.
+
+**Put in the numbers:** with illustrative $\sigma_A=2.6\%$, $\sigma_B=2.5\%$ and $\rho_{AB}=0.98$, $\sigma_{A-B}^2=6.76+6.25-12.74=0.27\,\%^2$, so $\sigma_{A-B}=$ **0.520%**. Since $R_A-R_B\approx-10\,\Delta s$, chapter 12's spread factor $R_S=-\Delta s$ is $(R_A-R_B)/10$: its volatility is **0.052%** a month, and dividing by 10 leaves every correlation unchanged. With $Z$ the 5-year zero, $\rho_{AZ}=0.90$ and $\rho_{BZ}=0.95$ (illustrative): $\rho_{S,5y}=(0.90\times2.6-0.95\times2.5)\div0.520=(2.34-2.375)\div0.520=$ **−0.067**. Two big, nearly equal wobbles cancel, and the spread is left as a small wobble of its own.
+
+### Step 5 — walk around the currency triangle
+
+The yen family needs **EUR/JPY**, but Mia only has rates against the dollar. Write $x/b$ for the price of one unit of currency $x$ in currency $b$ (EUR/USD = 1.10 means one euro costs 1.10 dollars). Then $\text{EUR/JPY}=\text{EUR/USD}\div\text{JPY/USD}$, and with log returns a division becomes a subtraction:
+
+$$
+R_{x/b}=\ln\frac{(x/b)_t}{(x/b)_{t-1}},\qquad
+R_{x/\text{JPY}}=R_{x/\text{USD}}-R_{\text{JPY/USD}}
+$$ {#eq-base-change}
+
+**What the symbols mean:** $R_{x/b}$ is the monthly **log return** of currency $x$ measured in currency $b$; the second formula says “walk from yen to dollars, then from dollars to $x$”. So a currency seen from yen is a **difference** factor, and Step 4 applies with $A=$ EUR/USD and $B=$ JPY/USD.
+
+**Put in the numbers:** with $\sigma_{\text{EUR/USD}}=2.4\%$, $\sigma_{\text{JPY/USD}}=2.8\%$ a month and $\rho=0.5$ (illustrative), $\sigma^2_{\text{EUR/JPY}}=5.76+7.84-6.72=6.88\,\%^2$, so $\sigma_{\text{EUR/JPY}}=$ **2.62%**. That is the third side of the triangle in Scene 2, and the angle between the two known sides is $\arccos0.5=60^\circ$.
+
+The yen fund also holds dollars. The correlation of two currencies seen from yen is the cosine of the angle where their sides meet:
+
+$$
+\rho_{x/J,\;y/J}=\frac{\sigma_{x/J}^2+\sigma_{y/J}^2-\sigma_{x/y}^2}{2\,\sigma_{x/J}\,\sigma_{y/J}},
+\qquad
+\sigma_{x/y}^2=\sigma_{x/U}^2+\sigma_{y/U}^2-2\,\rho_{xy}\,\sigma_{x/U}\,\sigma_{y/U}
+$$ {#eq-triangle-correlation}
+
+**What the symbols mean:** $J$ is the yen and $U$ the dollar; $x$ and $y$ are two currencies; $\sigma_{x/y}$ is the triangle's third side, found with the same law of cosines from their dollar volatilities and their correlation $\rho_{xy}$ against the dollar.
+
+**Put in the numbers:** take $x=$ EUR and $y=$ USD. Dollars seen from yen wobble like JPY/USD, $\sigma=2.8\%$ (Step 6), and the third side is EUR/USD itself, 2.4%. So $\rho=(6.88+7.84-5.76)\div(2\times2.623\times2.8)=8.96\div14.69=$ **0.61**, an angle of 52.4°. The angle at the euro corner has cosine 0.38, or 67.6°: the correlation of dollars and yen in a fund that counts in euros. The three angles add up, $60^\circ+52.4^\circ+67.6^\circ=180^\circ$: the triangle closes. For a non-currency factor such as the 5-year zero, the second half of @eq-difference-factor gives $\rho_{\text{EUR/JPY},5y}=(0.15\times2.4-0.30\times2.8)\div2.623=$ **−0.18**, using illustrative correlations 0.15 and 0.30 of EUR/USD and JPY/USD with the 5-year zero.
+
+![Scene 2. Mia walks from yen to dollars to euros; the law of cosines gives the shortcut, EUR/JPY.](images/13-currency-triangle.svg){fig-alt="A triangle drawn to scale with corners dollar, euro and yen. The side EUR/USD is 2.4 percent and the side JPY/USD 2.8 percent, meeting at 60 degrees because their correlation is 0.5. The third side, EUR/JPY, is the square root of 2.4 squared plus 2.8 squared minus 2 times 0.5 times 2.4 times 2.8, which is the square root of 6.88, or 2.62 percent. The angle at the yen corner is 52.4 degrees with cosine 0.61, and at the euro corner 67.6 degrees with cosine 0.38."}
+
+### Step 6 — turn a rate upside down
+
+$$
+R_{b/x}=\ln\frac{1/(x/b)_t}{1/(x/b)_{t-1}}=-R_{x/b}
+\quad\Longrightarrow\quad
+\sigma_{b/x}=\sigma_{x/b},\qquad \rho_{b/x,\,z}=-\rho_{x/b,\,z}
+$$ {#eq-inverse-rate}
+
+**What the symbols mean:** $b/x$ is the same exchange rate quoted the other way up ($1\div(x/b)$); $z$ is any other factor. A return that only changes sign wobbles exactly as much, but it moves the opposite way to everything else.
+
+**Put in the numbers:** EUR/USD went from 1.10 to 1.12, a log return of $\ln(1.12/1.10)=+1.80\%$. USD/EUR went from $1\div1.10=0.9091$ to $1\div1.12=0.8929$, a log return of **−1.80%**. Both have $\sigma=2.4\%$; the correlation with the 5-year zero flips from +0.15 to **−0.15** (Scene 3). With simple returns the mirror is not exact: $+1.82\%$ one way, $-1.79\%$ the other. That is why currency factors use log returns.
+
+![Scene 3. In the mirror EUR/USD becomes USD/EUR: the wobble keeps its size, the correlations change sign.](images/13-mirror.svg){fig-alt="Leo holds a sign: EUR/USD 1.10 to 1.12, return plus 1.80 percent, volatility 2.4 percent, correlation plus 0.15 with the 5-year zero. His reflection holds USD/EUR 0.9091 to 0.8929, return minus 1.80 percent, volatility still 2.4 percent, correlation minus 0.15. Grandpa Ben says the wobble keeps its size, not its sign."}
+
+## Check it with the lab
+
+The lab [13-ewma-volatility-and-currency-triangles.py](labs/13-ewma-volatility-and-currency-triangles.py) checks every number on this page and prints `OK`. The weights, the volatility and the law of cosines are a few lines each:
+
+```python
+def ewma_weights(n, decay):
+    """Weights for n months, oldest first: the newest month gets the most."""
+    raw = [decay ** (n - i) for i in range(1, n + 1)]
+    return [r / sum(raw) for r in raw]
+```
+
+```python
+def ewma_mean_and_volatility(returns, weights):
+    """Weighted mean, and the square root of (weighted mean square - mean^2)."""
+    mean = sum(w * r for w, r in zip(weights, returns))
+    variance = sum(w * r * r for w, r in zip(weights, returns)) - mean ** 2
+    return mean, sqrt(variance)
+```
+
+```python
+def difference_volatility(vol_a, vol_b, rho_ab):
+    """Volatility of A - B: the law of cosines."""
+    return sqrt(vol_a ** 2 + vol_b ** 2 - 2 * rho_ab * vol_a * vol_b)
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/13-ewma-volatility-and-currency-triangles.py
+OK
+```
+
+## Why the law of cosines appears
+
+Think of each factor's monthly returns as an arrow. Its **length** is the volatility, and the **cosine of the angle** between two arrows is their correlation: that is exactly how @eq-ewma-correlation is built. The difference $A-B$ is the arrow from the tip of $B$ to the tip of $A$, and the length of that third side of a triangle is given by the law of cosines:
+
+$$
+c^2=a^2+b^2-2ab\cos\gamma
+\quad\Longleftrightarrow\quad
+\sigma_{A-B}^2=\sigma_A^2+\sigma_B^2-2\,\sigma_A\sigma_B\,\rho_{AB}
+$$
+
+**What the symbols mean:** $a$, $b$, $c$ are the sides of a triangle and $\gamma$ (gamma) is the angle between $a$ and $b$; on the right, $a=\sigma_A$, $b=\sigma_B$ and $\cos\gamma=\rho_{AB}$.
+
+**Put in the numbers:** $a=2.4$, $b=2.8$, $\gamma=60^\circ$ gives $c^2=5.76+7.84-2\times2.4\times2.8\times0.5=6.88$, so $c=2.62$: the EUR/JPY side of Scene 2. Why fading weights? With a long history and a zero mean, @eq-ewma-variance can be updated one month at a time as $\sigma^2_{\text{new}}=\lambda\,\sigma^2_{\text{old}}+(1-\lambda)\,R^2_{\text{new}}$: keep 90% of the old opinion and give 10% to the newest month. If the 2-year zero's next month returns 1%, then $0.9\times0.2916+0.1\times1^2=0.3624\,\%^2$ and $\sigma$ rises from 0.540% to 0.602%. Volatility reacts quickly to news, then calms down slowly.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Simple returns in the currency triangle | The triangle does not close: +1.82% one way, −1.79% the other | Use log returns for currency factors |
+| A rate quoted the other way up (USD/JPY instead of JPY/USD) | Every correlation with that currency has the wrong sign | Flip it with @eq-inverse-rate first |
+| Far too little history for $\lambda$ | Six months leave out weights the older months would have had (the 7th month back would still carry $0.9^6=53\%$ of the newest weight) | Use enough history that $\lambda^n$ is tiny: $0.9^{60}=0.18\%$ |
+| A difference factor built from two nearly equal wobbles with a slightly wrong $\rho$ | $\rho=0.97$ instead of 0.98 gives a spread volatility of 0.632% instead of 0.520%, 22% more | Estimate $\rho$ from the same data and window, or use the spread's own history |
+| Mixing pieces estimated from different windows | The covariance matrix can stop being a valid one, and some portfolio gets a negative variance | Estimate all factors from the same months and weights |
+
+**Limits of the model.** EWMA assumes the mean is small and volatility changes slowly; it does not foresee jumps, and after a calm spell it underestimates the next storm. RiskMetrics sets the mean to zero; here the mean changes the 2-year variance by under 1% ($0.0022$ of $0.2938\,\%^2$). The decay factor is a choice, not a law of nature. Every volatility and correlation on this page is illustrative.
+
+## Memory card
+
+- Weights $w_i\propto\lambda^{n-i}$; half-life $h=\ln\frac12/\ln\lambda$ (6.58 months for $\lambda=0.9$).
+- $\sigma^2=\sum w_iR_i^2-\mu^2$; $\rho_{XY}=\left(\sum w_iR_{X,i}R_{Y,i}-\mu_X\mu_Y\right)/(\sigma_X\sigma_Y)$.
+- A difference factor: $\sigma_{A-B}^2=\sigma_A^2+\sigma_B^2-2\rho\sigma_A\sigma_B$, the law of cosines.
+- New base currency: $R_{x/\text{JPY}}=R_{x/\text{USD}}-R_{\text{JPY/USD}}$, with log returns.
+- Upside down: same $\sigma$, every $\rho$ changes sign.
+
+## References
+
+- Luenberger, *Investment Science*, 2nd ed., chapter “Mean-Variance Portfolio Theory” (variance, covariance and correlation of returns). Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., the chapter on multi-factor fixed-income risk models.
+- *RiskMetrics — Technical Document*, 4th ed. (1996): exponentially weighted volatility and correlation, decay factors 0.94 (daily) and 0.97 (monthly).
+- John C. Hull, *Options, Futures, and Other Derivatives*, the chapter on estimating volatilities and correlations (the EWMA model).
+
+[← Formula Stories](index.qmd) · [Next: Total Risk, Tracking Error and VaR →](14-total-risk-tracking-error-and-var.qmd)

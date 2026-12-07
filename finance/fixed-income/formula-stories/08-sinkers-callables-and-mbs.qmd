@@ -1,0 +1,281 @@
+---
+title: "Sinkers, Callables and Mortgage Pools — When Principal Comes Back Early"
+description: "How a bond's cash flows change when its face is repaid in slices, called early or prepaid by home owners, and how the weighted average life and a prepayment rate (CPR) sum up the shape in one number."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+Every payment is a coupon on the face still owed plus the slice of face repaid, $CF_i=c\,V_{i-1}+(V_{i-1}-V_i)$. Bullets, sinkers, callables and mortgage pools differ only in the schedule $V_0,V_1,\dots,V_m$, and the weighted average life $\text{WAL}=\frac{1}{V_p}\sum_{i>p}(V_{i-1}-V_i)(t_i-t_p)$ says how long the face stays out.
+:::
+
+## The story
+
+Mia's Acorn Bond Fund owns four bonds that look the same on paper: face **100**, coupon **6% a year**, **five years** to run. Leo lines up their payment plans and frowns.
+
+“Doesn't every bond give back the whole 100 at the very end?”
+
+“Only the plain ones,” says Grandpa Ben. “Look at who borrowed. Town Hall's plain bond is a **bullet**: coupons, then all 100 in year 5. Sunny Bakery borrowed for a new oven and promised to repay in two slices, 50 in year 4 and 50 in year 5. That is a **sinking fund**. Town Hall's other bond is **callable**: from year 3 it may hand you 101 and stop paying, and it will do that if rates fall. River Bank's bond is a **mortgage pool**, a bundle of home loans. Families repay early when they move house, so some of your 100 comes back every year.”
+
+![Scene 1. Four bonds with the same face, coupon and maturity return their 100 in four different shapes.](images/08-four-shapes.svg){fig-alt="Four bar charts of five yearly payments. Bullet: 6, 6, 6, 6, 106, weighted average life 5.0 years. Sinker: 6, 6, 6, 56, 53, life 4.5. Callable to first call: 6, 6, 107 with years 4 and 5 cancelled, life 3.0. Mortgage pool at CPR 20 percent: 26, 20.8, 16.6, 13.3, 43.4 while the face owed steps 100, 80, 64, 51.2, 41.0, 0, life 3.36."}
+
+The blue coupons are small. The red bars, the **face coming back**, are what make the four bonds different. Mia needs a rule that turns each plan into cash flows, and one number that says how long, on average, the 100 stays out. That number is the **weighted average life** (WAL), written beside each chart in Scene 1.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Marbles that come home early
+
+Leo lends 100 marbles to his friends for five years. Every year some friends move away, and each one who moves gives back all the marbles he borrowed. If one marble in five comes back each year, 20 come back after year 1, then 16 after year 2 (one in five of the 80 still out), and so on. Whatever is still out comes back at the deadline.
+
+How long did a marble stay away, on average? Put each returned pile on a see-saw at the year it came home. The see-saw balances at the average waiting time. **Archimedes** worked out the rule for a balanced lever more than 2,200 years ago: weight times distance must match on both sides ([MacTutor: Archimedes](https://mathshistory.st-andrews.ac.uk/Biographies/Archimedes/)).
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — every payment is a coupon plus a slice of face
+
+$$
+CF_i = \underbrace{c\,V_{i-1}}_{\text{coupon}_i} + \underbrace{\left(V_{i-1}-V_i\right)}_{\text{redemption}_i}
+$$ {#eq-cash-flow}
+
+**What the symbols mean:**
+
+- $i$ counts the payment dates $1,2,\dots,m$, and $m$ is the last one (final maturity);
+- $V_i$ is the face **still owed just after** payment $i$, and $V_0$ is the original face;
+- $c$ is the coupon rate a year (6% is $0.06$; every example here pays once a year), paid on the face owed **before** the date;
+- the **redemption** $V_{i-1}-V_i$ is the slice of face repaid on date $i$.
+
+A **bullet** repays nothing until the end: $V_1=\dots=V_{m-1}=V_0$ and $V_m=0$, so $\text{redemption}_m=V_0$.
+
+**Put in the numbers:** the Town Hall bullet has $V=100,100,100,100,100,0$ and $c=0.06$, so $CF=6,6,6,6$ and $6+100=106$ (Scene 1, panel ①).
+
+### Step 2 — a sinking fund repays in equal slices at the end
+
+$$
+F_i=\begin{cases}1, & i\le m-s\\[2pt] \dfrac{m-i}{s}, & i>m-s\end{cases}
+\qquad\qquad V_i=V_0\,F_i
+$$ {#eq-sinking-fund}
+
+**What the symbols mean:** $F_i$ is the **factor**, the fraction of the original face still owed after payment $i$; $s$ is the number of sinking payments at the end, and each one repays $V_0/s$.
+
+**Put in the numbers:** Sunny Bakery's oven bond has $m=5$, $s=2$ and $V_0=100$:
+
+| Year $i$ | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| Factor $F_i$ | 1 | 1 | 1 | $(5-4)/2=0.5$ | 0 |
+| Face owed after, $V_i$ | 100 | 100 | 100 | 50 | 0 |
+| Coupon $0.06\,V_{i-1}$ | 6 | 6 | 6 | 6 | **3** |
+| Redemption | 0 | 0 | 0 | 50 | 50 |
+| Cash flow $CF_i$ | 6 | 6 | 6 | 56 | 53 |
+
+The year-5 coupon is 3, not 6, because only 50 was owed during year 5 (Scene 1, panel ②).
+
+### Step 3 — a callable bond, valued “to first call”
+
+Town Hall's second bond pays 6% for five years, but Town Hall may repay it at the **call price** 101 on any coupon date from year 3. The simplest convention, **pricing to first call**, assumes the call happens on the first possible date $k$:
+
+$$
+CF_i=\begin{cases} c\,V_0, & i<k\\ c\,V_0+P_k, & i=k\\ 0, & i>k\end{cases}
+$$ {#eq-to-first-call}
+
+**What the symbols mean:** $k$ is the first call date; $P_k$ is the call price per 100 of face (here 101: one coin above face, a small thank-you to the lender); after the call nothing more is paid.
+
+**Put in the numbers:** $k=3$, so $CF=6,\ 6,\ 6+101=107$, and the year-4 and year-5 payments are cancelled (grey in Scene 1, panel ③). On the Town Hall curve (1-year 4%, 2-year 5%, 3-year 5.5%, annual quotes) the price to first call is $6/1.04+6/1.05^{2}+107/1.055^{3}=5.7692+5.4422+91.1227=$ **102.3341**.
+
+But will Town Hall really call? It calls only **when calling pays**, that is, when the payments it would still owe are worth more than the call price:
+
+$$
+\text{call at } t_k \iff \sum_{i>k} CF_i\,DF_k(t_i) > P_k
+$$ {#eq-call-decision}
+
+**What the symbols mean:** $\iff$ means “exactly when”; $DF_k(t_i)$ is the discount factor, **as seen on the call date**, for a coin paid at $t_i$; the sum is what the bond is worth to the lender if Town Hall keeps it.
+
+**Put in the numbers:** in year 3 two payments remain, 6 and 106.
+
+- If two-year rates are then 4%: $6/1.04+106/1.04^{2}=5.7692+98.0030=103.7722>101$. Town Hall calls and saves 2.77.
+- If they are 8%: $6/1.08+106/1.08^{2}=5.5556+90.8779=96.4335<101$. Town Hall keeps its cheap 6% loan.
+- The break-even rate, where the two sides are equal, is **5.459%**.
+
+Today nobody knows the year-3 rate, so “to first call” is a **convention**, not a forecast. A proper valuation lets rates move along many possible paths with an interest-rate model such as **Hull–White**, calls only on the paths where calling pays, and averages; see [callable bonds, MBS and OAS](../11-callable-mbs-and-oas.qmd) and [options on bonds](10-options-on-bonds-and-currencies.qmd). A **fix-to-float** bond, fixed until the call date and floating after it (see [floaters](07-floaters-and-inflation-linkers.qmd)), is usually treated the same way: cash flows to the call date, then repayment.
+
+### Step 4 — a mortgage pool shrinks at a constant CPR
+
+Families repay early when they move or refinance. The simplest model says a fixed share of whatever is still owed comes back each year. That share is the **conditional prepayment rate** (CPR), “conditional” because it applies only to loans not yet repaid.
+
+$$
+V_i=\begin{cases} V_0\,F_a\,(1-\text{CPR})^{\,t_i-t_a}, & a<i<m\\ 0, & i=m\end{cases}
+\qquad \text{redemption}_i=V_{i-1}-V_i
+$$ {#eq-cpr-pool}
+
+**What the symbols mean:**
+
+- $\text{CPR}$ is the share of the face still owed that is repaid early in one year ($20\%=0.20$);
+- $a$ is the last date with a **reported** factor $F_a$, at time $t_a$ (pools publish their factor regularly);
+- $t_i-t_a$ is the time in years since that report, so $(1-\text{CPR})^{t_i-t_a}$ is the share that has not yet left;
+- at the final date $m$ whatever is left is repaid, so $V_m=0$.
+
+**Put in the numbers:** River Bank's pool is new, so $V_0=100$, $F_a=1$, $t_a=0$ and $\text{CPR}=0.20$:
+
+| Year $i$ | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| $V_i=100\times0.8^{\,i}$ (0 at year 5) | 80 | 64 | 51.2 | 40.96 | 0 |
+| Redemption $V_{i-1}-V_i$ | 20 | 16 | 12.8 | 10.24 | 40.96 |
+| Coupon $0.06\,V_{i-1}$ | 6 | 4.8 | 3.84 | 3.072 | 2.4576 |
+| Cash flow $CF_i$ | 26 | 20.8 | 16.64 | 13.312 | 43.4176 |
+
+Why keep $F_a$ in the formula? Because the model is only a guess. If next year's report says the factor is 0.78 rather than the 0.80 the model expected, Mia restarts from the real figure: $V_2=100\times0.78\times0.8=62.4$.
+
+### Step 5 — the weighted average life
+
+$$
+\text{WAL}=\frac{1}{V_p}\sum_{i>p}\text{redemption}_i\,\left(t_i-t_p\right)
+$$ {#eq-wal}
+
+**What the symbols mean:** $t_p$ is today (the pricing date) and $V_p$ is the face owed today; the sum runs over the payments still to come, and each slice of face is weighted by how long it waits. Coupons and discounting play no part.
+
+**Put in the numbers:** for the pool, $\text{WAL}=(20\times1+16\times2+12.8\times3+10.24\times4+40.96\times5)/100=336.16/100=$ **3.3616** years. The others: bullet $100\times5/100=5$; sinker $(50\times4+50\times5)/100=4.5$; callable to first call $100\times3/100=3$.
+
+![Scene 2. The pool loses a fifth of what is left each year, and the see-saw of repayments balances at the WAL.](images/08-pool-seesaw.svg){fig-alt="A green staircase shows the face owed in River Bank's pool: 100, 80, 64, 51.2 and 40.96 during years 1 to 5, with repayments of 20, 16, 12.8, 10.24 and 40.96. The same repayments sit as coins on a see-saw at years 1 to 5, balanced on a pivot at 3.36 years. The shaded area, 336.16, divided by 100 gives the same 3.36 years."}
+
+### Step 6 — find the CPR from a quoted WAL
+
+Sometimes a pool is quoted by its WAL, and Mia needs the CPR that produces it. Write $x=1-\text{CPR}$, the share that stays a year. With the last report today ($t_a=t_p$), each redemption is a difference of two “still here” shares, and the final payment is whatever is still here:
+
+$$
+\sum_{i=1}^{m-1}\left(x^{\,t_{i-1}-t_a}-x^{\,t_i-t_a}\right)(t_i-t_p)+x^{\,t_{m-1}-t_a}\,(t_m-t_p)-\text{WAL}=0,\qquad 0\le x\le1
+$$ {#eq-wal-to-cpr}
+
+**What the symbols mean:** $x^{t_{i-1}-t_a}-x^{t_i-t_a}$ is the fraction of today's face repaid at $t_i$; $x^{t_{m-1}-t_a}$ is the fraction left for the final date $t_m$; $\text{WAL}$ is the quoted target.
+
+**Put in the numbers:** with yearly dates $t_i=i$ and $m=5$, the left side simplifies to $1+x+x^{2}+x^{3}+x^{4}-\text{WAL}$. With $x=0.8$: $1+0.8+0.64+0.512+0.4096=3.3616$, the pool's WAL again. For a quoted WAL of 3.0 there is no tidy formula for $x$ (and with monthly, uneven dates there is none at all), so Mia **bisects**: try the middle of the range, keep the half where the answer must lie, repeat.
+
+| Try | CPR | WAL | So |
+|---:|---:|---:|---|
+| 1 | 50% | 1.9375 | too short: lower the CPR |
+| 2 | 25% | 3.0508 | too long: raise it |
+| 3 | 37.5% | 2.4124 | too short |
+| 4 | 31.25% | 2.7085 | too short |
+| 5 | 28.125% | 2.8735 | too short |
+| 6 | 26.5625% | 2.9606 | too short |
+| … | **25.87%** | 3.0000 | found |
+
+Each try halves the range, so 60 tries pin the CPR to better than $10^{-18}$. Bisection always works here because WAL only **falls** as CPR rises (see the “Why” section): from 5 years at CPR 0% to 1 year at CPR 100%, there is exactly one CPR for each WAL in between.
+
+### Step 7 — the clean-up call
+
+When a pool is almost repaid, collecting the last few payments costs more than they are worth, so the deal lets the remaining face be repaid at once. A common trigger is a factor of 10% (each deal sets its own threshold; 10% here is illustrative):
+
+$$
+\text{if } \frac{V_i}{V_0}\le 0.10 \text{ then } \text{redemption}_i=V_{i-1} \text{ and } V_i=0
+$$ {#eq-clean-up}
+
+**What the symbols mean:** $V_i/V_0$ is the factor the model projects after payment $i$; once it reaches 10% or less, everything still owed, $V_{i-1}$, is repaid on that date.
+
+**Put in the numbers:** with a fast CPR of 50% the face owed would go 100, 50, 25, 12.5, 6.25. The factor 6.25% at year 4 is below 10%, so all 12.5 is repaid in year 4. The redemptions become 50, 25, 12.5, 12.5, 0 instead of 50, 25, 12.5, 6.25, 6.25, and the WAL falls from 1.9375 to **1.875** years.
+
+![Scene 3. Mia halves the range until the CPR gives a WAL of 3.0, and the 10% clean-up call ends a fast pool a year early.](images/08-cpr-hunt.svg){fig-alt="A falling curve of WAL against CPR, from 5 years at 0 percent to 1 year at 100 percent, with tries at 50, 25, 37.5 and 31.25 percent giving WAL 1.94, 3.05, 2.41 and 2.71, ending at CPR 25.87 percent for WAL 3.0. A side panel shows a pool at CPR 50 percent owing 100, 50, 25, 12.5; year 4 would leave 6.25, below the 10 percent line, so 12.5 is repaid at once and the WAL falls from 1.94 to 1.875 years."}
+
+## Check it with the lab
+
+The lab [08-sinkers-callables-and-mbs.py](labs/08-sinkers-callables-and-mbs.py) checks every number on this page and prints `OK`. Each bond is a list of the face owed today and after each date, $[V_0,V_1,\dots,V_m]$; coupons, redemptions and cash flows all follow from that list. These functions build the lists:
+
+```python
+def sinking_fund(face, years, sinks):
+    """The last `sinks` dates each repay face/sinks; the factor steps down to 0."""
+    return [face * min(1.0, (years - i) / sinks) for i in range(years + 1)]
+
+
+def mortgage_pool(original_face, known_factor, cpr, years_left):
+    """Start from the last reported factor, shrink by (1 - CPR) a year,
+    and repay whatever is left on the final date."""
+    owed_now = original_face * known_factor
+    return [owed_now * (1 - cpr) ** k for k in range(years_left)] + [0.0]
+
+
+def with_clean_up_call(owed, original_face, threshold=0.10):
+    """Once the pool factor would fall to the threshold or below, repay the rest at once."""
+    for i, face in enumerate(owed):
+        if face <= threshold * original_face:
+            return owed[:i] + [0.0] * (len(owed) - i)
+    return owed
+```
+
+And these measure the life and hunt for the CPR:
+
+```python
+def weighted_average_life(owed):
+    """Years each coin of face waits to come back, averaged by size (times 1, 2, ...)."""
+    repaid = redemptions(owed)
+    return sum(r * t for t, r in enumerate(repaid, start=1)) / owed[0]
+```
+
+```python
+def bisect(gap, low, high, steps=60):
+    """Halve [low, high] while keeping the sign change of `gap` inside it."""
+    for _ in range(steps):
+        middle = (low + high) / 2
+        if (gap(low) > 0) == (gap(middle) > 0):
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
+
+
+def cpr_for_wal(target_wal, years):
+    """The CPR whose pool has the quoted WAL. WAL falls as CPR rises, so bisect."""
+    def gap(cpr):
+        return weighted_average_life(mortgage_pool(100, 1.0, cpr, years)) - target_wal
+    return bisect(gap, 0.0, 1.0)
+```
+
+The same `bisect` also finds the 5.459% break-even rate for the call in Step 3.
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/08-sinkers-callables-and-mbs.py
+OK
+```
+
+## Why the WAL is a balance point, and why the hunt always ends
+
+Move the time weights from the repayments onto the face still owed (this is summation by parts, with $t_p=t_0=0$ and $V_m=0$):
+
+$$
+\sum_{i=1}^{m}\left(V_{i-1}-V_i\right)t_i=\sum_{i=1}^{m}V_{i-1}\left(t_i-t_{i-1}\right)
+$$ {#eq-wal-area}
+
+**What the symbols mean:** the left side is the top of the WAL fraction, each repayment times its date; on the right, $V_{i-1}$ is the face owed between $t_{i-1}$ and $t_i$, so each term is the area of one step of the “face still owed” staircase.
+
+**Put in the numbers:** River Bank's steps are one year wide, so the area is $100+80+64+51.2+40.96=336.16$, the same as $20\times1+16\times2+12.8\times3+10.24\times4+40.96\times5$ (the green area in Scene 2). Dividing by 100 gives 3.3616 years.
+
+Two things follow.
+
+1. **The see-saw.** The WAL is the average of the repayment dates, weighted by the repayments. A lever carrying those weights balances exactly at that weighted average, which is why the pivot in Scene 2 sits at 3.36.
+2. **The hunt always ends.** A higher CPR makes every $V_i$ before maturity smaller, so every step of the staircase is lower, the area is smaller and the WAL is shorter. A curve that only goes down crosses the target once, so bisection cannot miss it.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Paying the coupon on the original face after a sink | The sinker's year-5 coupon comes out 6 instead of 3 | Coupon on $V_{i-1}$, the face owed before the date |
+| Treating the to-first-call price as the bond's value | It assumes Town Hall calls even if year-3 rates are above 5.459%, when calling would not pay | Use it as a quoting convention; value the call with a rate model ([OAS](../11-callable-mbs-and-oas.qmd)) |
+| Dividing CPR by 12 to get a monthly rate | $20\%/12=1.667\%$ a month, but the matching monthly rate (SMM) is $1-0.8^{1/12}=1.842\%$ | Convert with powers: $1-\text{SMM}=(1-\text{CPR})^{1/12}$ |
+| Ignoring the clean-up call | The fast pool's WAL comes out 1.9375 instead of 1.875 | Apply the threshold in the projection |
+| Reading WAL as duration | WAL ignores coupons and discounting; it says when face returns, not how the price moves | Use [duration](../duration.qmd) for rate risk |
+
+**Limits of the model.** A constant CPR is a convenience. Real prepayments rise when rates fall (families refinance), change with the season and the age of the loans, and slow once the eager refinancers have gone (“burnout”), so serious models make the CPR depend on the path of rates. Real pools pay monthly, include scheduled repayments of principal in every payment and pass cash on with a delay; call schedules and clean-up thresholds are written into each bond's documents. All the numbers here (6% coupons, CPR 20%, the 10% trigger) are illustrative.
+
+## Memory card
+
+- $CF_i=c\,V_{i-1}+(V_{i-1}-V_i)$: coupon on what is owed, plus the slice repaid.
+- Sinker: $V_i=V_0\min\lbrace 1,(m-i)/s\rbrace$. Callable to first call: stop at $t_k$ and repay $P_k$; a convention, not a forecast.
+- Pool: $V_i=V_0F_a(1-\text{CPR})^{t_i-t_a}$, the rest at maturity, or all at once below a 10% factor.
+- WAL $=\sum\text{redemption}\times\text{time}\,/\,V_p$ = area under the owed staircase ÷ face today. It falls as CPR rises, so bisection finds the CPR for a quoted WAL.
+
+## References
+
+- Fabozzi (ed.), *Handbook of Fixed Income Securities*, 8th ed., Chs. 40–41 (bonds with embedded options; mortgage-backed securities, prepayment rates and average life). Luenberger, *Investment Science*, 2nd ed., Ch. 3 (fixed-income securities, including mortgages) and Ch. 16 (interest-rate derivatives).
+- SIFMA, *Uniform Practices for the Clearance and Settlement of Mortgage-Backed Securities*, Standard Formulas chapter (pool factors, SMM and CPR).
+- John Hull and Alan White, “Pricing interest-rate-derivative securities”, *Review of Financial Studies* 3(4), 1990; John C. Hull, *Options, Futures, and Other Derivatives*, chapter on short-rate models (Hull–White trees).
+- [MacTutor History of Mathematics: Archimedes](https://mathshistory.st-andrews.ac.uk/Biographies/Archimedes/) (the law of the lever).
+
+[← Formula Stories](index.qmd) · [Next: Bond Futures and FX Forwards →](09-bond-futures-and-fx-forwards.qmd)

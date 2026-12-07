@@ -1,0 +1,221 @@
+---
+title: "Two Curves and One Spread — The Bakery's Worry Premium"
+description: "How one constant spread on top of the Town Hall curve or the bank curve reproduces a company bond's market price, how it differs from a yield to maturity, and what the bond earns in 30 days if nothing moves."
+---
+
+::: {.callout-note appearance="simple"}
+## In one line
+The spread $s$ is the one constant added to **every** rate of a curve so that the bond's discounted cash flows equal its market dirty price, $\frac{1}{F}\sum_i CF_i\,e^{-(r(\tau_i)+s)\,\tau_i}=P$. Name the curve it sits on, and keep it fixed to see what the bond earns over the next 30 days.
+:::
+
+## The story
+
+Sunny Bakery borrows money too. Its bond has two years left and pays a coupon of **6** at the end of year 1, then **106** at the end of year 2. The Town Hall bond pays only 5 and 105. Leo spots the difference at once.
+
+“Why does the Bakery pay more?”
+
+“Because lenders worry a little,” says Grandpa Ben. “Town Hall collects taxes, so it can always pay. A bakery can have a bad year. Lenders ask for a little extra on every coin: a **worry premium**.”
+
+Mia looks up the Bakery bond. It trades at **100.50**. Today is a coupon date, so no interest has built up yet and 100.50 is also the *dirty* price, the full amount a buyer pays (see [clean and dirty prices](../03-clean-dirty-and-accrued.qmd)). She shrinks the Bakery's coins with the Town Hall curve from [chapter 01](01-continuous-compounding.qmd) and gets **101.91**. That is too much: the Town Hall curve has no worry in it.
+
+“Lift the whole Town Hall curve by one amount until the price is 100.50,” says Ben. “That lift is the worry premium.” Mia finds the lift: **0.72%**, or 71.9 basis points (one basis point, 1bp, is 0.01%).
+
+![Scene 1. One constant lift turns the Town Hall curve into the Bakery's curve. Measured from the bank curve, the same lift is smaller.](images/04-lifted-curve.svg){fig-alt="A chart of three curves against waiting time. Town Hall curve in blue: 3.92% at one year, 4.88% at two years. Bank curve in green: 4.21% and 5.16%. Bakery curve in orange, dashed: 4.64% and 5.60%. Orange arrows show the lift: 0.72% over the Town Hall curve, 0.43% over the bank curve. The Bakery's coins 6 and 106 sit under the time axis."}
+
+River Bank's curve sits between the two. Measured from it, the Bakery's lift is only **0.43%**. Both numbers describe the same bond at the same price; they are measured from different floors.
+
+## Explain it like I'm ten
+
+::: {.callout-tip}
+## Measured from which floor?
+
+Leo stands on the stairs, and Mia asks how high his head is. Measured from the floor, it is high. Measured from the step below him, it is much less, because that step is already above the floor. Neither answer is wrong. A spread is the same: always say **which floor** you measured from.
+
+Finding the lift is the secret-number game. “Is it 50?” “Too high.” “25?” “Too low.” Each guess cuts the possible answers in half, so 7 guesses find any number from 1 to 100, since $2^7=128$. Mia plays the same game with the spread.
+:::
+
+## The formula, one piece at a time
+
+### Step 1 — one spread on top of the whole curve
+
+$$
+\frac{1}{F(t_p)}\sum_{i=1}^{m} CF_i\,e^{-\left(r(\tau_i)+s\right)\tau_i} = P,
+\qquad \tau_i = t_i - t_p
+$$ {#eq-spread}
+
+**What the symbols mean:**
+
+- $t_p$ is the pricing date; $t_i$ is the date of the $i$-th cash flow; $\tau_i$ is the waiting time between them, in years;
+- $CF_i$ is the cash flow at $t_i$ (coupon, plus the face at the end), per 100 of original face;
+- $r(\tau)$ is the curve's continuous zero rate for a wait of $\tau$ years, read between the knots with the flat-forward rule of [chapter 02](02-forwards-par-rates-and-flat-forwards.qmd);
+- $s$ is the **spread**: one constant, the same for every cash flow. It is also called the zero-volatility spread or Z-spread;
+- $F(t_p)$ is the pool factor, the fraction of the original face still outstanding. It is 1 for an ordinary bond and 0.75 if a quarter has been repaid. Dividing by it states the price per 100 of the face that is still alive ([chapter 08](08-sinkers-callables-and-mbs.qmd));
+- $P$ is the market **dirty** price. Most bond markets quote a clean price $MP$, so $P=MP+AC$ with accrued interest $AC$; if the quote is already dirty, $P=MP$.
+
+**Put in the numbers:** the Bakery bond has $CF_1=6$ at $\tau_1=1$, $CF_2=106$ at $\tau_2=2$, $F=1$ and $AC=0$, so $P=100.50$. On the Town Hall curve with $s=0$ the coins are worth $6e^{-0.039221}+106e^{-2\times0.048790}=101.9144$, which is too high. With $s=0.007192$:
+
+| Coin | Rate $r(\tau)+s$ | Shrunk value |
+|---|---|---:|
+| 6 at 1 year | $0.039221+0.007192=0.046413$ | 5.728 |
+| 106 at 2 years | $0.048790+0.007192=0.055982$ | 94.772 |
+| **Total** | | **100.50** |
+
+How did Mia find 0.007192? The price falls as the spread rises, so she plays Leo's secret-number game with the dial: try the middle of what is left, see whether the price is too high or too low, and halve again (Scene 2).
+
+![Scene 2. Mia halves the gap until the price matches.](images/04-spread-dial.svg){fig-alt="Mia turns a spread dial. The table of tries reads: 0% gives 101.91, too high; 3% gives 96.14, too low; 1.5% gives 98.99; 0.75% gives 100.44; 0.375% gives 101.17; 0.5625% gives 100.81; 0.6563% gives 100.62; 0.7031% gives 100.53. Yellow bars show the gap halving each try. After 20 tries s = 0.7192% gives 100.50."}
+
+### Step 2 — two floors: the Town Hall curve and the bank curve
+
+The same equation works with any curve underneath:
+
+- With the **Town Hall curve** (the treasury curve), $s$ is the **spread over the treasury curve**. The government curve has no credit risk, so this spread holds all of the Bakery's extra risk.
+- With the **bank curve** (the swap curve), $s$ is the **spread over the swap curve**. Swap curves used to be built from LIBOR, which was retired between 2021 and 2023; today they are built from overnight-index swaps (OIS). The bank curve already carries the banks' own small credit and funding premium, so the spread over it is smaller. In some markets and maturities the gap is tiny, or even negative.
+
+River Bank quotes 4.3% for one year and 5.3% for two (illustrative), so $b_1=\ln1.043=0.042101$ and $b_2=\ln1.053=0.051643$. Without a spread the Bakery bond would be worth 101.3507 on this curve. Solving @eq-spread gives $s=0.004338$, or 43.4bp. The two spreads differ by roughly the gap between the curves:
+
+$$
+s_{\text{TH}}-s_{\text{bank}} \approx
+\frac{\sum_i \tau_i\,PV_i\,\big(b(\tau_i)-r(\tau_i)\big)}{\sum_i \tau_i\,PV_i}
+$$ {#eq-spread-gap}
+
+**What the symbols mean:** $s_{\text{TH}}$ and $s_{\text{bank}}$ are the spreads over the Town Hall curve and over the bank curve; $r(\tau)$ and $b(\tau)$ are the two curves' zero rates; $PV_i=CF_i\,e^{-(r(\tau_i)+s_{\text{TH}})\tau_i}$ is the shrunk value of coin $i$ from Step 1. Each gap is weighted by $\tau_iPV_i$, so far and heavy coins count most. The “Why” section below derives it.
+
+**Put in the numbers:** the gaps are $b-r=0.002880$ at one year and $0.002853$ at two years. Their weights are $1\times5.728$ and $2\times94.772$, so the weighted gap is $0.002854$. The two spreads really do differ by $0.007192-0.004338=0.002854$.
+
+### Step 3 — the yield to maturity: one flat rate instead of a curve plus a spread
+
+$$
+\frac{1}{F(t_p)}\sum_{i=1}^{m} CF_i\,e^{-y\,\tau_i} = P
+$$ {#eq-ytm}
+
+**What the symbols mean:** $y$ is the continuous **yield to maturity**, one flat rate used for every waiting time. It replaces the whole of $r(\tau_i)+s$; every other symbol is as in @eq-spread.
+
+**Put in the numbers:** $6e^{-y}+106e^{-2y}=100.50$ gives $y=0.055703$, or 5.570%. The lifted curve uses 4.641% at one year and 5.598% at two. The yield is one number in between, close to the two-year rate because 106 of the 112 coins arrive in year 2. A yield depends on the bond's own coupon pattern; a spread sits on a curve that every bond shares. That is why spreads are the fairer way to compare two Bakery bonds with different coupons (see [yield and total return](../02-yield-and-total-return.qmd)).
+
+### Step 4 — the model price now equals the market price
+
+Once $s$ is solved, the curve-plus-spread price *is* 100.50. In the lab it matches to $10^{-9}$. So every ratio that divides by price uses that same dirty price, for example the duration on the lifted curve:
+
+$$
+D=\frac{1}{P}\cdot\frac{1}{F(t_p)}\sum_{i=1}^{m}\tau_i\,CF_i\,e^{-(r(\tau_i)+s)\tau_i}
+$$ {#eq-duration-on-spread-curve}
+
+**What the symbols mean:** $D$ is the duration in years, the average waiting time with each coin weighted by its shrunk value; $P$ is the same dirty price as in @eq-spread.
+
+**Put in the numbers:** $D=(1\times5.728+2\times94.772)/100.50=1.9430$ years. [Chapter 05](05-bump-and-reprice.qmd) finds the same 1.9430 by moving the curve and repricing.
+
+### Step 5 — thirty days later: the rolling yield
+
+What will the bond earn over the next month if **nothing moves**, neither the curve nor the spread? Each coin is simply 30 days closer:
+
+$$
+P_{+30}=\frac{1}{F}\Big[\sum_{\tau_i\le\Delta}CF_i+\sum_{\tau_i>\Delta}CF_i\,e^{-\left(r(\tau_i-\Delta)+s\right)(\tau_i-\Delta)}\Big],
+\qquad
+RY=\frac{P_{+30}-P}{P}\times100
+$$ {#eq-rolling}
+
+**What the symbols mean:**
+
+- $\Delta=30/365$ years is the window (an Act/365 day count, for illustration);
+- the first sum counts the cash flows paid inside the window at face value. The Bakery pays nothing in the next 30 days, so it is empty here;
+- $\tau_i-\Delta$ is each coin's new, shorter wait, and $r(\tau_i-\Delta)$ is the rate the **same** curve gives for that wait: the curve keeps its shape, and the coin slides along it;
+- $P_{+30}$ is the dirty price 30 days later; $RY$ is the rolling yield, the percentage gain over the 30 days.
+
+**Put in the numbers:** $\Delta=0.082192$. On the flat-forward curve $r(\tau)=r_1$ for every $\tau\le1$, so the 6 coin keeps 0.039221 at its new wait of 0.917808 years. The 106 coin now waits 1.917808 years, and its rate is $(0.039221+0.058360\times0.917808)/1.917808=0.048380$, below the 0.048790 it had at two years; $0.058360=2r_2-r_1$ is the forward rate for year 2. With $s=0.007192$ still on top, $P_{+30}=$ **101.0339** and $RY=(101.0339-100.50)/100.50\times100=$ **0.5312%** in 30 days. Times 365/30 that is about 6.46% a year, simple, for comparison only.
+
+![Scene 3. A month later each coin is 30 days closer, and the far coin has slid to a lower rate.](images/04-roll-down.svg){fig-alt="The Bakery curve, Town Hall plus 0.72%, on zoomed axes. The 6 coin slides from 1 year to 0.918 years and keeps its rate of 4.641% on the flat part. The 106 coin slides from 2 years to 1.918 years and its rate falls from 5.598% to 5.557%. Mia notes the price rises from 100.50 to 101.03, a rolling yield of 0.53% in 30 days: 0.46% carry plus 0.07% roll-down."}
+
+The 0.5312% has two parts (Scene 3). If the curve were flat at the bond's own yield, 30 days would earn $e^{y\Delta}-1=$ 0.4589%: this is **carry**, the reward for waiting. The other 0.0723% is **roll-down**: on an upward-sloping curve the far coin slides to a lower rate. Of the 101.0339, accrued interest is $6\times30/365=0.4932$, so a screen would quote a clean price of 100.5407. See [carry and roll-down](../12-carry-and-roll-down.qmd) for the general picture.
+
+## Check it with the lab
+
+The lab [04-two-curves-and-one-spread.py](labs/04-two-curves-and-one-spread.py) checks every number on this page and prints `OK`. Its spread price and its halving search:
+
+```python
+def spread_price(cashflows, times, curve, spread, pool_factor=1.0):
+    """Discount every cash flow at its curve rate plus one constant spread."""
+    total = sum(cf * exp(-(flat_forward_rate(curve, t) + spread) * t)
+                for cf, t in zip(cashflows, times))
+    return total / pool_factor
+
+
+def flat_yield_price(cashflows, times, y):
+    """Discount every cash flow at one flat continuous rate y."""
+    return sum(cf * exp(-y * t) for cf, t in zip(cashflows, times))
+
+
+def solve_by_bisection(price_at, target, low, high, steps=60):
+    """Find x with price_at(x) == target; price_at must fall as x rises."""
+    for _ in range(steps):
+        middle = (low + high) / 2
+        if price_at(middle) > target:
+            low = middle      # price still too high: the answer is above middle
+        else:
+            high = middle
+    return (low + high) / 2
+```
+
+The 30-day reprice moves every coin closer and reads the same curve again:
+
+```python
+def rolled_price(cashflows, times, curve, spread, days):
+    """Dirty price `days` later if the curve and the spread stay as they are."""
+    step = days / 365
+    price = 0.0
+    for cf, t in zip(cashflows, times):
+        if t <= step:
+            price += cf       # paid inside the window: counted at face
+        else:
+            wait = t - step   # the coin is now `step` years closer
+            price += cf * exp(-(flat_forward_rate(curve, wait) + spread) * wait)
+    return price
+```
+
+```text
+$ python3 -I finance/fixed-income/formula-stories/labs/04-two-curves-and-one-spread.py
+OK
+```
+
+## Why one spread always exists, and why halving finds it
+
+Every term $CF_i\,e^{-(r(\tau_i)+s)\tau_i}$ shrinks when $s$ grows, because $CF_i>0$ and $\tau_i>0$. So the price falls steadily and smoothly as the dial turns: 101.91 at $s=0$, 96.14 at $s=3\%$. A smooth line that starts above 100.50 and ends below it must cross 100.50, and because it only ever falls it crosses **exactly once**. Bisection keeps that crossing inside a bracket and halves the bracket with every try:
+
+$$
+w_k=\frac{w_0}{2^{k}}
+$$
+
+**What the symbols mean:** $w_0$ is the width of the starting bracket, from $s=0$ to $s=3\%$; $w_k$ is its width after $k$ halvings.
+
+**Put in the numbers:** $w_0=0.03$, so $w_{20}=0.03/2^{20}\approx2.9\times10^{-8}$, far below a hundredth of a basis point ($10^{-6}$). The lab halves 60 times to be safe. Newton's method is faster, but bisection cannot fail once the bracket holds the answer.
+
+**Why the two spreads differ by the weighted gap (@eq-spread-gap).** Both lifted curves price the bond at 100.50. Write each bank-curve discount factor as the Town Hall one times a small correction, $e^{-(b_i+s_{\text{bank}})\tau_i}=e^{-(r_i+s_{\text{TH}})\tau_i}e^{-x_i\tau_i}$ with $x_i=(b_i-r_i)-(s_{\text{TH}}-s_{\text{bank}})$, and use $e^{-x}\approx1-x$ for small $x$. Subtracting the two price equations leaves $\sum_i \tau_iPV_i\,x_i\approx0$, which is @eq-spread-gap rearranged.
+
+## Where people slip
+
+| Mistake | What goes wrong | Fix |
+|---|---|---|
+| Using the clean quote when interest has built up | The coins being discounted include the whole next coupon, so the spread comes out too high | Solve against the dirty price $MP+AC$ |
+| Quoting “the spread” without its curve | 0.72% and 0.43% are both right for the same bond | Say “over the treasury curve” or “over the swap curve” |
+| Adding the spread to one point, or to the yield | $4.879\%+0.719\%=5.598\%$ is not the yield of 5.570% | The spread lifts **every** point of the curve |
+| Forgetting the pool factor on an amortising bond | The price per 100 of original face looks far too low | Divide by $F(t_p)$ |
+| Reading the rolling yield as a yearly rate | 0.53% is earned over 30 days, not a year | Annualise explicitly (×365/30 ≈ 6.46%) and say so |
+| Treating the rolling yield as a promise | It assumes the curve and the spread stand still | Use it as a “nothing moves” forecast only |
+
+**Limits of the model.** The spread assumes the cash flows are fixed. A callable bond or a mortgage pool pays differently when rates move, so it needs an option-adjusted spread ([callable bonds, MBS and OAS](../11-callable-mbs-and-oas.qmd)). One constant for every maturity ignores the shape of the Bakery's own credit curve, and the spread mixes default risk with liquidity and other premiums, so it is not a default probability ([credit spreads](../10-credit-spreads-default-recovery.qmd)). Finally, the answer depends on how the base curve was built and interpolated: change the bank curve's instruments or the interpolation and the spread moves.
+
+## Memory card
+
+- Spread: one constant $s$ on top of a whole curve, so that $\frac1F\sum CF_ie^{-(r(\tau_i)+s)\tau_i}$ equals the **dirty** price.
+- Always name the floor: 0.72% over the treasury curve and 0.43% over the swap curve describe the same bond. The difference ≈ the duration-weighted gap between the curves.
+- Yield to maturity is one flat rate for one bond (5.570%); a spread rides on a curve every bond shares.
+- Price falls as $s$ rises, so exactly one $s$ fits, and halving always finds it.
+- Rolling yield: reprice with every coin 30 days closer on an unchanged curve: carry 0.459% + roll-down 0.072% = 0.531%.
+
+## References
+
+- Frank J. Fabozzi, *Bond Markets, Analysis, and Strategies* (yield spread measures: nominal spread, zero-volatility spread, option-adjusted spread). Fabozzi (ed.), *Handbook of Fixed Income Securities* (chapters on spread measures and credit analysis).
+- Luenberger, *Investment Science*, 2nd ed., Ch. 3 (yield to maturity) and Ch. 4 (term structure, spot rates and discounting).
+- John C. Hull, *Options, Futures, and Other Derivatives*, Ch. 4 (“Interest Rates”: types of rates including OIS, zero rates, bond yield).
+- Patrick S. Hagan and Graeme West, “Interpolation Methods for Curve Construction”, *Applied Mathematical Finance* 13(2), 2006 (flat-forward, or “raw”, interpolation).
+
+[← Formula Stories](index.qmd) · [Next: Bump and Reprice →](05-bump-and-reprice.qmd)
