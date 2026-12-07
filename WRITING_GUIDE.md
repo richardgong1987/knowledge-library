@@ -165,6 +165,51 @@ Prefer extending the same bond (face 100, annual coupon 5, two years remaining) 
 
 The Finance lab must stay dependency-free and must pass its numeric tests before publication. Explicitly distinguish market prices from contractual payments, yield from realised return, and risk-neutral parameters from observed historical probabilities.
 
+### Standard for Fixed Income chapters: illustrated stories
+
+Applies to every page in `finance/fixed-income/` and `finance/fixed-income/formula-stories/`. The model chapter is [`formula-stories/01-continuous-compounding.qmd`](finance/fixed-income/formula-stories/01-continuous-compounding.qmd). `finance/check_curriculum.py` enforces the structure, the figures and the labs.
+
+**Write a picture book that ends at desk level.** A primary- or lower-secondary-school reader must be able to follow the story; a professional must find the exact formula, its conventions and its limits.
+
+**The cast of Maple Town** (drawn once in [`illustrations/cast.svg`](finance/fixed-income/illustrations/cast.svg)):
+
+| Character or place | Role in the stories |
+|---|---|
+| Mia | Runs the Acorn Bond Fund; does the numbers |
+| Leo | Her ten-year-old brother; asks the naive question that opens the idea |
+| Grandpa Ben | Retired bond trader; explains with analogies |
+| Town Hall | The government borrower; its yields form the **Town Hall curve** (a treasury curve) |
+| Sunny Bakery | A company borrower; pays a credit spread |
+| River Bank | The banks; their rates form the **bank curve** (an interbank/swap curve) |
+| Currency booth | Where home dollars become euros or yen |
+
+**Running example.** The Town Hall bond: face 100, annual coupon 5, two years left. The Town Hall curve quotes 4% for one year and 5% for two years (annual compounding), which are continuous rates $\ln 1.04=3.9221\%$ and $\ln 1.05=4.8790\%$. Extend this example before inventing a new one.
+
+**Sections, in this order:**
+
+1. A `callout-note` titled **In one line**: the formula and what it is for.
+2. `## The story`: a scene with the cast and real numbers, and the first figure.
+3. `## Explain it like I'm ten`: a `callout-tip` analogy. Cite a real person only when the attribution is verified.
+4. `## The formula, one piece at a time`: `### Step 1`, `### Step 2`, and so on. After every display formula write **What the symbols mean:** and then **Put in the numbers:**. Put substitutions inline or in a table, not in a bare display formula.
+5. `## Check it with the lab`: excerpts of the chapter's lab and its output.
+6. A `## Why …` section that explains why the formula holds.
+7. `## Where people slip`: a table of mistake, what goes wrong, and fix; then the model's limits.
+8. `## Memory card`: three to five bullets.
+9. `## References`: the Luenberger or Fabozzi chapter, then other public primary sources.
+
+**Figures.** At least two per chapter, and three where the idea has three moves. Each is an SVG in the chapter's `images/` folder, shown as `![Scene k. caption](images/name.svg){fig-alt="…"}`, with a `fig-alt` that states the numbers.
+
+- A figure tells part of the story: the cast does something, and the reader can follow it without the text.
+- Each figure has a `Scene k · title` header, numbered orange badges with notes, and the chapter's own numbers written on the labels.
+- Use a cream card (`#fffdf7`, rounded, `viewBox` 800 wide) so the figure stays readable in the dark theme, and the font `'Segoe UI', Helvetica, Arial, sans-serif`.
+- Colours: ink `#1f2937`, muted `#6b7280`, teal `#167b72` (Mia, results), orange `#d97706` (annotations), blue `#2563eb` (Town Hall curve), green `#16a34a` (cash in), red `#dc2626` (losses, limits), gold `#fbbf24` (coins).
+- Draw the cast with `<use href="#mia" …/>`. Put `<!-- cast:start -->` and `<!-- cast:end -->` inside `<defs>`, then run `python3 finance/fixed-income/illustrations/build_figures.py <files>` to copy in the symbols. An `<img>` cannot load another file, so each SVG must contain its own copies.
+- An axis that does not start at zero says so on the picture.
+
+**Labs.** Each Formula Stories chapter has `formula-stories/labs/<chapter>.py`. The lab uses only the standard library, writes rates as decimals, asserts every number the chapter quotes, and prints `OK`. Every `python` block in the chapter is an exact excerpt of its lab. The original fixed-income chapters keep using `finance/examples/finance_lab.py`.
+
+**Sources.** Formula Stories teach standard, publicly documented fixed-income mathematics (Hull; Fabozzi; Luenberger; the RiskMetrics Technical Document; Black, 1976; Garman and Kohlhagen, 1983; Hagan and West, 2006; public index and issuer rules) in original words and numbers. Never name a real firm, vendor or proprietary system, and never copy proprietary parameters such as calibrated constants or lookup tables. Use clearly made-up illustrative values instead.
+
 
 ## Mathematics and Mathematical Puzzles
 
