@@ -54,6 +54,126 @@ durations, key-rate tents, floaters and inflation-linked bonds, mortgage pools, 
 FX forwards, options, fund weights, and a factor risk model that ends in tracking error and
 value at risk. Each story comes with a small lab that recomputes every number on its page.
 
+
+## From formulas to production engineering
+
+Mia now needs to run the same calculations every morning for Acorn Bond Fund. Leo follows the Town Hall bond from market data to a risk report, while Grandpa Ben checks the financial conventions. This is the interview-oriented continuation of Formula Stories, not a new cast or a new pricing model.
+
+![The same Maple Town cast and the original two-year bond.](illustrations/cast.svg)
+
+### 1. Market data and curve calibration
+
+
+```{mermaid}
+flowchart LR
+ A[Market quotes] --> B[Validate dates and units]
+ B --> C[Bootstrap curve]
+ C --> D[Reprice calibration instruments]
+ D --> E{Within tolerance?}
+ E -->|Yes| F[Publish curve snapshot]
+ E -->|No| G[Reject and investigate]
+```
+
+Mia receives the original one-year 4% and two-year 5% annual effective spot rates. The discount factors are 1/1.04 and 1/1.05². The Town Hall bond is worth 5/1.04 + 105/1.05² = 100.0458. In production, quotes may instead be coupon bond prices: bootstrap the curve and reprice those instruments to check the residuals. Missing quotes, stale observations, duplicate maturities and inconsistent day-count conventions require explicit validation; never silently substitute zero.
+
+Read [bootstrapping](formula-stories/03-bootstrapping-from-bond-prices.qmd) and [continuous compounding](formula-stories/01-continuous-compounding.qmd).
+
+### 2. One pricing interface, different cash flows
+
+```{mermaid}
+flowchart TD
+ A[Acorn Fund holdings] --> B[Instrument-specific cash-flow model]
+ B --> C[Fixed bond: known coupons]
+ B --> D[Floater: projected coupons]
+ B --> E[Mortgage pool: projected principal]
+ C --> F[Valuation engine]
+ D --> F
+ E --> F
+ F --> G[Price and risk measures]
+```
+
+Leo asks why Mia cannot use one fixed coupon schedule for everything. Ben explains that the interface can be shared, but the model cannot: floating coupons depend on projected rates, mortgage principal depends on prepayment assumptions, and callable bonds require an exercise model for option-aware valuation. Separate instrument construction, market snapshots, pricing engines and risk aggregation. QuantLib provides instrument and term-structure abstractions; a wrapper should make conventions and evaluation dates explicit.
+
+Read [floaters](formula-stories/07-floaters-and-inflation-linkers.qmd), [mortgage pools](formula-stories/08-sinkers-callables-and-mbs.qmd) and [bump and reprice](formula-stories/05-bump-and-reprice.qmd).
+
+### 3. Interest rate swaps: River Bank joins the same fund
+
+Mia exchanges a fixed annual coupon for a floating coupon on notional 100, for two years. Assume a single curve, annual payments, no credit or funding adjustments, and a reset date today.
+
+```{mermaid}
+flowchart LR
+ M[Mia / Acorn Fund] -->|Fixed coupon K × 100| R[River Bank]
+ R -->|Floating coupon L × 100| M
+```
+
+With discount factors $D_1=1/1.04$ and $D_2=1/1.05^2$, the fixed-leg present value is $100K(D_1+D_2)$ and the floating-leg present value is $100(1-D_2)$. The par swap rate is
+
+$K=\frac{1-D_2}{D_1+D_2}\approx4.9755\%.$
+
+A receive-floating, pay-fixed swap has value $100[(1-D_2)-K(D_1+D_2)]$. Modern collateralised valuation generally separates projection and discount curves; the telescoping floating-leg formula above assumes the same curve and a newly resetting standard swap. A cross-currency swap adds cash flows in two currencies, FX conversion and potentially principal exchanges; each leg must be valued using consistent collateral and basis assumptions.
+
+### 4. Cash forecasting and portfolio aggregation
+
+```{mermaid}
+flowchart LR
+ A[Opening cash] --> B[Add coupons and redemptions]
+ B --> C[Subtract purchases and margin outflows]
+ C --> D[Add subscriptions and FX settlements]
+ D --> E[Projected closing cash]
+ E --> F[Check liquidity and order feasibility]
+```
+
+Mia starts with 100 cash, receives the Town Hall coupon of 5, buys a bond for 30 and receives a subscription of 10. Closing cash is 85, assuming all flows settle on the same date. In a real forecast, use signed cash flows by settlement date and currency, distinguish booked from simulated orders, and avoid counting a simulated trade again once booked. Margin is a cash movement, not automatically an investment loss.
+
+Read [fund exposure](formula-stories/11-fund-exposure-and-look-through.qmd) and [tracking error](formula-stories/14-total-risk-tracking-error-and-var.qmd).
+
+### 5. Numerical regression and reliable batch processing
+
+```{mermaid}
+flowchart LR
+ A[Versioned market snapshot] --> B[Pricing and risk batch]
+ B --> C[Compare against baseline]
+ C --> D{Checks pass?}
+ D -->|Yes| E[Atomic publication]
+ D -->|No| F[Quarantine and alert]
+ E --> G[Portfolio dashboard]
+```
+
+Mia checks the same Town Hall bond before publishing the morning report. A regression test compares calculated values with an independently derived expectation, using explicit absolute and relative tolerances. Test rate bumps, missing data, maturity boundaries, cash-flow schedules and currency units. A batch should be reproducible from its valuation date, market snapshot, model configuration and code version. Use an idempotent run key and publish only complete validated results; retry transient failures without duplicating records.
+
+```python
+from math import isclose
+
+def price(cashflows, rates):
+    return sum(cf / (1 + rates[t]) ** t for t, cf in cashflows)
+
+flows = [(1, 5), (2, 105)]
+rates = {1: 0.04, 2: 0.05}
+assert isclose(price(flows, rates), 100.04578754578754, abs_tol=1e-9)
+assert price(flows, {t: r + 0.0001 for t, r in rates.items()}) < price(flows, rates)
+```
+
+### 6. Interview route
+
+| Interview question | Study route |
+| --- | --- |
+| How do you price a bond and calibrate a curve? | Formula Stories 01–03 |
+| How do you measure spread, DV01, duration and key-rate risk? | 04–06 |
+| How do you model uncertain cash flows? | 07–08 |
+| How do you value futures, FX forwards, options and swaps? | 09–10 and section 3 above |
+| How do you calculate exposure, covariance, volatility, tracking error and VaR? | 11–14 |
+| How do you design and validate a production calculation engine? | Sections 1–5 above |
+
+Explain the financial purpose first, then the equation, the software architecture, validation and failure handling. Distinguish models you implemented from those you integrated or maintained.
+
+### References for further study
+
+- Fabozzi, *The Handbook of Fixed Income Securities*, 8th ed.
+- Hull, *Options, Futures, and Other Derivatives*.
+- [QuantLib documentation](https://www.quantlib.org/docs.shtml).
+
+All examples are fictional and use public financial principles, not employer-specific specifications.
+
 ## Read this before more complicated risk equations
 
 For the fixed two-year bond, a higher discount rate reduces the present value of BOTH future receipts. That gives the fundamental inverse price–yield relationship. Duration describes its local slope. Convexity describes how that slope changes. Key-rate duration generalises the risk to a curve with many independently moving points.
