@@ -1,0 +1,175 @@
+---
+title: "Level 7 — Multiple Observations and Conditional Independence"
+description: "Bayesian reasoning course: Level 7, with guided examples, independent exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](06-multiple-hypotheses.qmd) · [Next level](08-sequential-updating.qmd)
+
+## Learning objective
+
+Distinguish multiple hypotheses from multiple observations. Derive the conditional chain rule and learn when likelihoods may be multiplied.
+
+## 1. Independent versus conditionally independent
+
+For independent events $Y,Z$,
+
+$$
+P(Y,Z)=P(Y)P(Z).
+$$
+
+For example, heads on a fair coin and six on an independently rolled die have probability $1/2\times1/6=1/12$. The comma denotes intersection in probability expressions.
+
+However, observations may share a common hidden cause $X$.
+
+```{mermaid}
+flowchart TD
+    X["X: infection status"] --> Y["Y: fever"]
+    X --> Z["Z: headache"]
+    style X fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    style Y fill:#fef3c7,stroke:#d97706,color:#78350f
+    style Z fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+```
+
+Figure 7. A common-cause model. The two symptoms are assumed conditionally independent given the value of X, not necessarily independent overall.
+
+The general conditional multiplication rule is
+
+$$
+P(Y,Z\mid X)=P(Y\mid X)P(Z\mid X,Y).
+$$
+
+If knowing $Y$ adds no information about $Z$ once the state of $X$ is known, $P(Z\mid X,Y)=P(Z\mid X)$ when defined. We write $Y\perp Z\mid X$ for conditional independence given the random variable $X$. Thus
+
+$$
+\boxed{P(Y,Z\mid X)=P(Y\mid X)P(Z\mid X)}.
+$$
+
+This must hold for each positive-probability value of the conditioning variable, including $\neg X$. It is a model assumption, not a property of all real symptoms. For three or more observations pairwise independence is insufficient: we need mutual conditional independence for the product formula.
+
+## 2. Derive Bayes' theorem with two observations
+
+Replace evidence $B$ with $Y\cap Z$:
+
+$$
+P(X\mid Y,Z)=\frac{P(X)P(Y,Z\mid X)}{P(Y,Z)}.
+$$
+
+Expand the denominator by total probability and apply conditional independence in both states:
+
+$$
+\boxed{P(X\mid Y,Z)=
+\frac{P(X)P(Y\mid X)P(Z\mid X)}
+{P(X)P(Y\mid X)P(Z\mid X)+P(\neg X)P(Y\mid\neg X)P(Z\mid\neg X)}}.
+$$
+
+Without conditional independence, retain the conditional chain rule in numerator and denominator. For negative evidence, replace a likelihood by its complement, such as $P(\neg Z\mid X)=1-P(Z\mid X)$.
+
+## 3. Guided exercise — virus, fever and headache
+
+This is the original hypothetical university exercise.
+
+| | Infected $X$ | Not infected $\neg X$ |
+|---|---:|---:|
+| Prior | 20% | 80% |
+| Fever $Y$ | 50% | 20% |
+| Headache $Z$ | 40% | 10% |
+
+Observe fever and no headache. Compute $P(X\mid Y,\neg Z)$.
+
+```{mermaid}
+flowchart TD
+    P["1,000 patients"] -->|20%| X["200 infected"]
+    P -->|80%| N["800 not infected"]
+    X -->|50% fever| XY["100"]
+    N -->|20% fever| NY["160"]
+    XY -->|60% no headache| W1["60 match both"]
+    NY -->|90% no headache| W0["144 match both"]
+    W1 --> E["204 match evidence"]
+    W0 --> E
+    E --> Q["60 / 204 = 29.41%"]
+```
+
+Figure 8. Each column tracks one hypothesis through successive evidence filters.
+
+First find the complements: $P(\neg Z\mid X)=0.6$, $P(\neg Z\mid\neg X)=0.9$.
+
+$$
+\begin{aligned}
+P(X,Y,\neg Z)&=0.2(0.5)(0.6)=0.06,\\
+P(\neg X,Y,\neg Z)&=0.8(0.2)(0.9)=0.144,\\
+P(Y,\neg Z)&=0.204,\\
+P(X\mid Y,\neg Z)&=0.06/0.204=5/17\approx29.41\%.
+\end{aligned}
+$$
+
+If both symptoms are present instead, $P(X,Y,Z)=0.04$, $P(\neg X,Y,Z)=0.016$, hence $P(X\mid Y,Z)=0.04/0.056=71.43\%$.
+
+Fever alone gives $P(X\mid Y)=0.1/0.26=38.46\%$. No headache lowers that belief; headache raises it.
+
+**Why conditioning matters:** $P(Y)=0.26$, $P(Z)=0.16$, $P(Y,Z)=0.056$. Their marginal product $0.26(0.16)=0.0416$ is not the joint probability. Conditional independence does not imply marginal independence.
+
+## 4. Guided example — database overload
+
+Prior overload 30%; high latency probabilities are 80%/20%, connection exhaustion 50%/10%, conditioned on overload/not overload. Observe both, assuming conditional independence for this educational model.
+
+$$
+P(X\mid Y,Z)=\frac{0.3(0.8)(0.5)}{0.3(0.8)(0.5)+0.7(0.2)(0.1)}
+=\frac{0.12}{0.134}\approx89.55\%.
+$$
+
+In a real production system pool exhaustion can affect latency directly, so the assumption must be validated.
+
+## 5. Multiple hypotheses and observations
+
+For a partition $H_1,\ldots,H_n$ and $m$ mutually conditionally independent observations under every hypothesis,
+
+$$
+w_i=P(H_i)\prod_{k=1}^{m}P(E_k\mid H_i),\qquad
+\boxed{P(H_i\mid E_1,\ldots,E_m)=\frac{w_i}{\sum_{j=1}^{n}w_j}}.
+$$
+
+The product operator $\prod_{k=1}^{m}a_k=a_1\cdots a_m$ represents repeated multiplication. Compare with $\sum$ for repeated addition and $\bigcup$ for repeated set union. This is the foundation of Naive Bayes classification.
+
+```python
+from math import prod
+
+def posterior(priors, likelihoods):
+    weights = [p * prod(row) for p, row in zip(priors, likelihoods)]
+    evidence = sum(weights)
+    if evidence <= 0:
+        raise ValueError("Impossible evidence")
+    return [w / evidence for w in weights]
+
+print(posterior([.2, .8], [[.5, .6], [.2, .9]]))
+# approximately [0.294117647, 0.705882353]
+```
+
+This teaching code assumes valid aligned inputs; for many observations, log-space calculations reduce numerical underflow. Time complexity $O(nm)$.
+
+## 6. Independent exercises
+
+1. Prior infection is 0.3. Fever likelihoods $(0.6,0.2)$, headache $(0.5,0.1)$ for infected/not infected. Both symptoms present. Find $P(X,Y,Z),P(\neg X,Y,Z),P(Y,Z),P(X\mid Y,Z)$.
+2. Prior database overload 0.2; alert likelihoods $(0.7,0.1)$, high latency $(0.6,0.25)$. Alert triggered but latency normal. Find $P(\neg Z\mid X),P(\neg Z\mid\neg X),P(Y,\neg Z),P(X\mid Y,\neg Z)$.
+3. Three servers: traffic $(0.5,0.3,0.2)$, latency $(0.1,0.4,0.8)$, error $(0.2,0.5,0.75)$. Find $P(Y,Z)$ and the three posteriors given both.
+4. Use exercise 1 but observe neither symptom. Calculate both joint weights and the posterior.
+5. Prior $P(H)=0.1$; three positive independent-under-H indicators have likelihoods $(0.8,0.7,0.9)$ under $H$, $(0.2,0.3,0.1)$ under $\neg H$. Find the posterior.
+6. In the original virus example, demonstrate that fever and headache are not marginally independent.
+7. Prior $0.4$, $P(Y\mid H)=0.5,P(Y\mid\neg H)=0.2$, $P(Z\mid H,Y)=0.7,P(Z\mid\neg H,Y)=0.4$. No independent assumption. Find $P(H\mid Y,Z)$ using the chain rule.
+8. Explain whether pairwise conditional independence of three binary features is enough to multiply all three likelihoods.
+
+All exercises except 7–8 assume mutual conditional independence within each hypothesis.
+
+## 7. Worked solutions
+
+1. $0.3(0.6)(0.5)=0.09$; $0.7(0.2)(0.1)=0.014$; sum $0.104$; $0.09/0.104=86.54\%$.
+2. Complements 0.4 and 0.75. Weights $0.2(0.7)(0.4)=0.056$ and $0.8(0.1)(0.75)=0.06$. Sum $0.116$; $0.056/0.116=48.28\%$.
+3. Weights $(0.01,0.06,0.12)$; sum $0.19$; posterior $(5.26\%,31.58\%,63.16\%)$.
+4. $0.3(0.4)(0.5)=0.06$, $0.7(0.8)(0.9)=0.504$; $0.06/0.564=10.64\%$.
+5. $w_H=0.1(0.8)(0.7)(0.9)=0.0504$, $w_{\neg H}=0.9(0.2)(0.3)(0.1)=0.0054$. Posterior $0.0504/0.0558=90.32\%$.
+6. $P(Y)=0.2(0.5)+0.8(0.2)=0.26$; $P(Z)=0.2(0.4)+0.8(0.1)=0.16$; joint $0.056$ differs from $0.0416$.
+7. $0.4(0.5)(0.7)=0.14$, $0.6(0.2)(0.4)=0.048$. Posterior $0.14/0.188=74.47\%$.
+8. No. Example: independently toss two fair coins, let a third bit be their XOR. Every pair is independent, but all three bits are not jointly independent: the third bit is determined by the first two.
+
+**Bridge to Level 8:** Instead of multiplying all likelihoods at once, update after each new observation.
+
+[Course home](index.qmd) · [Continue to Level 8](08-sequential-updating.qmd)

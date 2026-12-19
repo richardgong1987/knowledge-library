@@ -1,0 +1,316 @@
+---
+title: "Level 9 — Bayesian Networks and Probabilistic Inference"
+description: "Directed acyclic graphs, conditional probability tables, marginalisation, explaining away and exact inference with practice."
+---
+
+[Course home](index.qmd) · [Previous level](08-sequential-updating.qmd)
+
+## Learning objective
+
+Combine the previous eight levels to represent and reason about a structured network of random variables. We will start with the familiar fever example and progress towards production-system fault inference.
+
+## 1. From a probability formula to a graph
+
+A Bayesian network is a directed acyclic graph (DAG) whose nodes are random variables and whose directed edges identify the parent variables in local conditional distributions. Acyclic means there is no directed path from a node back to itself. Edges describe modelled probabilistic dependencies; a causal interpretation requires additional assumptions.
+
+```{mermaid}
+flowchart TD
+    X["X: infection"] --> Y["Y: fever"]
+    X --> Z["Z: headache"]
+```
+
+Figure 11. Our Level 7 model is already a simple Bayesian network: a common cause with two children.
+
+The prior for $X$ is $P(X)=0.2$. The conditional probability tables (CPTs) for $Y,Z$ are:
+
+| X | P(Y=true given X) | P(Y=false given X) |
+|---|---:|---:|
+| true | 0.5 | 0.5 |
+| false | 0.2 | 0.8 |
+
+| X | P(Z=true given X) | P(Z=false given X) |
+|---|---:|---:|
+| true | 0.4 | 0.6 |
+| false | 0.1 | 0.9 |
+
+Every CPT row sums to one. Each row is a conditional distribution for the node given one assignment of its parents.
+
+## 2. Factorisation: derive the joint distribution
+
+The general chain rule is
+
+$$
+P(X_1,\ldots,X_n)=\prod_{i=1}^nP(X_i\mid X_1,\ldots,X_{i-1}).
+$$
+
+Order the nodes topologically (parents before children). The Bayesian network encodes a local conditional independence assumption: each node is independent of its non-descendants given its parents. Hence
+
+$$
+\boxed{P(X_1,\ldots,X_n)=\prod_{i=1}^nP(X_i\mid\operatorname{Pa}(X_i))}.
+$$
+
+Here $\operatorname{Pa}(X_i)$ is the set of parents of node $X_i$. For a root the factor is just its prior. In our fork,
+
+$$
+P(X,Y,Z)=P(X)P(Y\mid X)P(Z\mid X).
+$$
+
+With three Boolean variables the full joint table has eight rows.
+
+| X | Y | Z | Joint probability |
+|---|---|---|---:|
+| T | T | T | 0.040 |
+| T | T | F | 0.060 |
+| T | F | T | 0.040 |
+| T | F | F | 0.060 |
+| F | T | T | 0.016 |
+| F | T | F | 0.144 |
+| F | F | T | 0.064 |
+| F | F | F | 0.576 |
+
+The values sum to one. For the query $P(X\mid Y,\neg Z)$ we only retain the second and sixth rows and normalise:
+
+$$
+\frac{0.060}{0.060+0.144}=\frac5{17}.
+$$
+
+This recovers the answer from Level 7 using a full joint distribution.
+
+A flat joint table of $n$ Boolean variables has $2^n$ rows. A Boolean node with $k$ Boolean parents needs $2^k$ independent CPT numbers (the false entries are complements). Sparse parent relationships can make the representation much smaller.
+
+## 3. Three fundamental graph relationships
+
+```{mermaid}
+flowchart LR
+    subgraph Chain
+      direction TB
+      A1["A"] --> B1["B"] --> C1["C"]
+    end
+    subgraph Fork
+      direction TB
+      B2["B"] --> A2["A"]
+      B2 --> C2["C"]
+    end
+    subgraph Collider
+      direction TB
+      A3["A"] --> B3["B"]
+      C3["C"] --> B3
+    end
+```
+
+Figure 12. Chain, fork and collider.
+
+- **Chain:** $A\to B\to C$. The path is blocked when $B$ is observed; $A\perp C\mid B$ in this simple network.
+- **Fork:** $A\leftarrow B\to C$. A common cause can create marginal dependence, but observing $B$ blocks this path.
+- **Collider:** $A\to B\leftarrow C$. Without observing the collider or its descendants the path is blocked. Observing $B$ (or a descendant) can open the path, creating dependence between its causes.
+
+These are the building blocks of **d-separation**. In a larger graph all paths between the variables must be checked; the simple three-node conclusions do not automatically generalise if additional paths exist.
+
+## 4. Guided example — causal chain in a database
+
+```{mermaid}
+flowchart LR
+    D["D: overload"] --> S["S: slow SQL"] --> L["L: high latency"]
+```
+
+Assume this simple graph fully describes the model.
+
+$$
+P(D)=0.2,\quad P(S\mid D)=0.8,\quad P(S\mid\neg D)=0.1.
+$$
+
+$$
+P(L\mid S)=0.9,\quad P(L\mid\neg S)=0.05.
+$$
+
+The factorisation is $P(D,S,L)=P(D)P(S\mid D)P(L\mid S)$. We observe latency but do not observe whether SQL is slow. We must sum over the hidden variable $S$.
+
+$$
+\begin{aligned}
+P(L\mid D)&=0.8(0.9)+0.2(0.05)=0.73,\\
+P(L\mid\neg D)&=0.1(0.9)+0.9(0.05)=0.135.
+\end{aligned}
+$$
+
+Now use Bayes:
+
+$$
+P(D\mid L)=\frac{0.2(0.73)}{0.2(0.73)+0.8(0.135)}
+=\frac{0.146}{0.254}=57.48\%.
+$$
+
+If slow SQL is observed too, $P(D\mid S,L)=P(D\mid S)=0.16/(0.16+0.08)=66.67\%$. Once $S$ is known, $L$ carries no extra information about $D$ in this pure-chain model.
+
+## 5. Guided example — two possible causes of high latency
+
+Database overload ($D$) and network congestion ($N$) are independent root variables in a simplified monitoring model. Both affect an observed latency alert ($L$).
+
+```{mermaid}
+flowchart TD
+    D["Database overload: 20%"] --> L["High latency"]
+    N["Network congestion: 10%"] --> L
+    style D fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    style N fill:#fef3c7,stroke:#d97706,color:#78350f
+    style L fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+```
+
+Figure 13. A collider: two plausible causes can coexist, so these are not mutually exclusive alternatives.
+
+| D | N | P(L=true given D,N) | P(L=false given D,N) |
+|---|---|---:|---:|
+| false | false | 0.05 | 0.95 |
+| false | true | 0.60 | 0.40 |
+| true | false | 0.70 | 0.30 |
+| true | true | 0.95 | 0.05 |
+
+The factorisation is
+
+$$
+P(D,N,L)=P(D)P(N)P(L\mid D,N).
+$$
+
+To calculate $P(D\mid L)$, the state of $N$ is unknown. Marginalise (sum out) $N$ and normalise:
+
+$$
+P(D\mid L)=
+\frac{\sum_n P(D)P(N=n)P(L\mid D,N=n)}
+{\sum_{d,n}P(D=d)P(N=n)P(L\mid D=d,N=n)}.
+$$
+
+Here $d,n$ range over true and false.
+
+| D | N | Prior joint | Alert likelihood | Joint including alert |
+|---|---|---:|---:|---:|
+| false | false | 0.72 | 0.05 | 0.036 |
+| false | true | 0.08 | 0.60 | 0.048 |
+| true | false | 0.18 | 0.70 | 0.126 |
+| true | true | 0.02 | 0.95 | 0.019 |
+
+Add all four paths to get $P(L)=0.229$.
+
+$$
+P(D\mid L)=\frac{0.126+0.019}{0.229}=63.32\%.
+$$
+
+$$
+P(N\mid L)=\frac{0.048+0.019}{0.229}=29.26\%.
+$$
+
+These two posteriors need not sum to one: both causes can occur simultaneously, or neither can occur.
+
+### Explaining away
+
+Now an engineer confirms network congestion. We know $N$ as well as $L$, so only the two N=true rows remain:
+
+$$
+P(D\mid L,N)=\frac{0.019}{0.048+0.019}=28.36\%.
+$$
+
+The alert is partly explained by the confirmed network congestion, reducing the inferred probability of database overload. This phenomenon is called **explaining away**.
+
+```{=html}
+<figure><svg viewBox="0 0 620 170" width="100%" role="img" aria-label="Database overload probability goes from 20 percent prior to 63.32 percent with alert and to 28.36 percent when network congestion is confirmed"><text x="10" y="32" fill="#64748b" font-size="13">Prior</text><rect x="150" y="13" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="13" width="87" height="30" rx="4" fill="#2563eb"/><text x="242" y="32" fill="#64748b" font-size="12">20.00%</text><text x="10" y="85" fill="#64748b" font-size="13">Latency alert</text><rect x="150" y="66" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="66" width="275.43667995" height="30" rx="4" fill="#2563eb"/><text x="430.43667995" y="85" fill="#64748b" font-size="12">63.32%</text><text x="10" y="138" fill="#64748b" font-size="13">Alert + congestion</text><rect x="150" y="119" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="119" width="123.35820914999998" height="30" rx="4" fill="#2563eb"/><text x="278.35820915" y="138" fill="#64748b" font-size="12">28.36%</text></svg><figcaption>Figure 14. Evidence can raise or lower a belief; the graph determines how it should be combined.</figcaption></figure>
+```
+
+## 6. General inference algorithm
+
+Let $\mathbf Q$ denote query variables, $\mathbf E=\mathbf e$ the observed evidence, and $\mathbf U$ all other (hidden) variables. These sets are disjoint.
+
+$$
+P(\mathbf Q=\mathbf q\mid\mathbf E=\mathbf e)=
+\frac{\sum_{\mathbf u}P(\mathbf q,\mathbf e,\mathbf u)}
+{\sum_{\mathbf q',\mathbf u}P(\mathbf q',\mathbf e,\mathbf u)}.
+$$
+
+Use the network factorisation to calculate each joint term. The algorithm is:
+
+1. Fix evidence variables to their observed states.
+2. Enumerate hidden-variable assignments (or eliminate factors more efficiently).
+3. Multiply local CPT factors for each assignment.
+4. Sum over hidden variables.
+5. Normalise over possible query values.
+
+This is exact inference by enumeration. Enumeration can require exponential work; variable elimination combines factors and sums hidden variables earlier to avoid redundant work, though its worst-case cost can still be exponential. Sampling methods approximate inferences in larger networks.
+
+```python
+from itertools import product
+
+# Root priors and CPT for latency
+cpt = {(False, False): .05, (False, True): .60,
+       (True, False): .70, (True, True): .95}
+
+def joint(d, n, l):
+    pd = .2 if d else .8
+    pn = .1 if n else .9
+    pl = cpt[d, n] if l else 1 - cpt[d, n]
+    return pd * pn * pl
+
+def infer(query, evidence):
+    variables = ("D", "N", "L")
+    if query not in variables or query in evidence:
+        raise ValueError("Query must be an unobserved variable")
+    if not set(evidence).issubset(variables):
+        raise ValueError("Unknown evidence variable")
+    weights = {False: 0.0, True: 0.0}
+    for values in product((False, True), repeat=3):
+        state = dict(zip(variables, values))
+        if all(state[k] == v for k, v in evidence.items()):
+            weights[state[query]] += joint(*values)
+    total = sum(weights.values())
+    if total == 0:
+        raise ValueError("Impossible evidence")
+    return {k: v / total for k, v in weights.items()}
+
+print(infer("D", {"L": True})[True])  # ~0.633188
+print(infer("D", {"L": True, "N": True})[True])  # ~0.283582
+```
+
+The code implements the five inference steps above. It assumes Boolean evidence values and the stated educational CPTs, not empirically calibrated production probabilities.
+
+## 7. Independent exercises
+
+1. For the original infection fork, calculate $P(\neg X,Y,Z)$ and $P(X\mid Y,Z)$ from the joint table. Check that all eight entries sum to one.
+2. For the database chain in section 4, calculate $P(L)$ and $P(D\mid\neg L)$.
+3. In that chain, calculate $P(D\mid\neg S,L)$ and explain why it equals $P(D\mid\neg S)$.
+4. For the collider in section 5, calculate $P(L)$, $P(N\mid L)$ and $P(D,N\mid L)$.
+5. In the same collider, calculate $P(D\mid L,\neg N)$ and compare to the explaining-away result.
+6. For each of the three simple structures (chain, fork, collider), describe whether the path between the endpoints is blocked before and after conditioning on the middle variable.
+7. Suppose a Boolean Bayesian network has three independent root nodes, one node with two parents, and one node with three parents. How many independent probability parameters are required? Compare with a full five-variable joint distribution.
+8. Add a Boolean downstream alert $A$ to the collider, with $P(A\mid L)=0.8,P(A\mid\neg L)=0.1$. Observe $A$ but not $L$. Find $P(D\mid A)$ by marginalisation.
+9. Sketch a monitoring graph for disk failure, disk read errors and API timeouts. Explain one modelling assumption and where you would obtain CPT data. Why is a posterior not proof of root cause?
+
+## 8. Worked solutions
+
+1. $0.8(0.2)(0.1)=0.016$. Posterior $0.04/(0.04+0.016)=71.43\%$. Infected rows sum to 0.2; not infected rows sum to 0.8, total 1.
+2. $P(L)=0.2(0.73)+0.8(0.135)=0.254$. $P(D\mid\neg L)=0.2(0.27)/(1-0.254)=0.054/0.746\approx7.24\%$.
+3. The chain blocks the path given $S$ (even when $S$ is false). $P(D\mid\neg S,L)=P(D\mid\neg S)=0.2(0.2)/[0.2(0.2)+0.8(0.9)]=0.04/0.76=5.26\%$.
+4. Total $0.229$; $P(N\mid L)=0.067/0.229=29.26\%$; both $=0.019/0.229=8.30\%$.
+5. Only N=false rows remain: $0.126/(0.126+0.036)=77.78\%$, greater than $28.36\%$ with confirmed congestion.
+6. A chain and fork are open before observing the middle and blocked afterwards. A collider is blocked before and open afterwards. These are graph-based statements for the simple isolated structures; open paths allow but do not guarantee numerical dependence.
+7. Three roots require $3$ parameters; two parents require $2^2=4$; three parents $2^3=8$; total 15. A full joint has $2^5-1=31$ independent parameters.
+8. $P(A\mid D)=0.8P(L\mid D)+0.1P(\neg L\mid D)$ where $P(L\mid D)=0.9(0.7)+0.1(0.95)=0.725$. Thus $P(A\mid D)=0.6075$. Under no overload $P(L\mid\neg D)=0.9(0.05)+0.1(0.6)=0.105$, so $P(A\mid\neg D)=0.1735$. Posterior $0.2(0.6075)/[0.2(0.6075)+0.8(0.1735)]=0.1215/0.2603\approx46.68\%$.
+9. One possible graph: disk failure $\to$ read errors $\to$ API timeouts. The pure chain assumes timeouts are conditionally independent of disk failure once read-error status is known. Estimate CPTs from labelled historical incidents and validated metrics; test calibration against held-out observations. Other causes or model misspecification can explain the same evidence. Human verification is required before attributing causality.
+
+## Course synthesis
+
+| Level | Core operation |
+|---|---|
+| 1 | Count and complement |
+| 2 | Restrict and divide |
+| 3 | Multiply a conditional path |
+| 4 | Sum mutually exclusive paths |
+| 5 | Reverse conditional probability |
+| 6 | Normalise a vector of hypothesis weights |
+| 7 | Multiply conditionally independent likelihoods |
+| 8 | Use the previous posterior as the next prior |
+| 9 | Factorise a network, marginalise hidden variables, normalise |
+
+The calculations throughout the course use hypothetical academic and engineering data. A Bayesian network is only as reliable as its structure, assumptions and probability estimates.
+
+[Course home](index.qmd)
+
+## Further reading
+
+- Russell, S. and Norvig, P. (2020) *Artificial Intelligence: A Modern Approach*. 4th edn. Pearson. Chapters on uncertainty and probabilistic reasoning.
+- Koller, D. and Friedman, N. (2009) *Probabilistic Graphical Models: Principles and Techniques*. MIT Press.
+- Blitzstein, J. K. and Hwang, J. (2019) *Introduction to Probability*. 2nd edn. CRC Press.

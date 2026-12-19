@@ -1,0 +1,117 @@
+---
+title: "Level 6 — Multiple Hypotheses"
+description: "Bayesian reasoning course: Level 6, with guided examples, independent exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](05-bayes-theorem.qmd) · [Next level](07-multiple-observations.qmd)
+
+## Learning objective
+
+Generalise Bayes' theorem to an arbitrary number of competing, mutually exclusive and exhaustive hypotheses. Learn normalisation.
+
+## 1. Three boxes: a physical example
+
+Box 1 has five red balls out of ten; Box 2 has three; Box 3 has eight. The selection probabilities for the boxes are 50%, 30%, 20%. A ball is drawn from the selected box and is red.
+
+```{mermaid}
+flowchart TD
+    S["Select one box"] -->|50%| H1["Box 1: 5 red of 10"]
+    S -->|30%| H2["Box 2: 3 red of 10"]
+    S -->|20%| H3["Box 3: 8 red of 10"]
+    H1 -->|50% red| W1["Joint 25%"]
+    H2 -->|30% red| W2["Joint 9%"]
+    H3 -->|80% red| W3["Joint 16%"]
+    W1 --> E["Total red = 50%"]
+    W2 --> E
+    W3 --> E
+    E --> P["Box 3 posterior = 16 / 50 = 32%"]
+```
+
+Figure 6. Multiply vertically, sum horizontally and normalise.
+
+Let $H_i$ be the selected box, $R$ a red draw.
+
+$$
+\begin{aligned}
+\mathbf w&=(0.5(0.5),0.3(0.3),0.2(0.8))\\
+&=(0.25,0.09,0.16),\\
+P(R)&=0.50,\quad
+\mathbf p=(0.50,0.18,0.32).
+\end{aligned}
+$$
+
+## 2. General mathematical derivation
+
+Assume $H_i$ form a partition: $\Omega=\bigcup_{i=1}^{n}H_i$ and $H_i\cap H_j=\varnothing$ for $i\ne j$.
+
+$$
+P(H_i\mid B)=\frac{P(H_i\cap B)}{P(B)}
+=\boxed{\frac{P(H_i)P(B\mid H_i)}
+{\displaystyle\sum_{j=1}^{n}P(H_j)P(B\mid H_j)}}.
+$$
+
+Index $i$ selects the hypothesis of interest; $j$ loops over all hypotheses. For positive evidence probability, define weights
+
+$$
+w_i=P(H_i)P(B\mid H_i),\qquad
+p_i=\frac{w_i}{\sum_j w_j}.
+$$
+
+Normalisation gives $\sum_i p_i=1$. The denominator is shared by every hypothesis.
+
+## 3. Guided example — servers
+
+| | Server 1 | Server 2 | Server 3 |
+|---|---:|---:|---:|
+| Traffic share | 50% | 30% | 20% |
+| Failure rate | 2% | 4% | 5% |
+| Joint failure | 1% | 1.2% | 1% |
+| Posterior given failure | 31.25% | 37.5% | 31.25% |
+
+For 1,000 requests, 10, 12 and 10 failures are expected. The denominator is 32. Server 2 is the most probable origin even though Server 3 has the highest failure rate.
+
+**Order approval.** Government, corporate and futures order shares are 50%, 30%, 20%; approval rates 4%, 10%, 15%. Weights $(0.02,0.03,0.03)$ sum to 0.08. The posterior distribution is $(0.25,0.375,0.375)$.
+
+## 4. Python implementation
+
+```python
+def bayesian_update(priors, likelihoods):
+    if len(priors) != len(likelihoods):
+        raise ValueError("Length mismatch")
+    weights = [p * l for p, l in zip(priors, likelihoods)]
+    total = sum(weights)
+    if total <= 0:
+        raise ValueError("Impossible evidence")
+    return [w / total for w in weights]
+
+print(bayesian_update([.5, .3, .2], [.02, .04, .05]))
+# approximately [0.3125, 0.375, 0.3125]
+```
+
+Assumes valid nonnegative probabilities and normalised priors. Time and working space are $O(n)$.
+
+## 5. Independent exercises
+
+1. Three machine shares 40%, 35%, 25%; defect rates 5%, 8%, 12%. Find three joint defect probabilities, $P(D)$ and $P(H_2\mid D)$.
+2. Server traffic 60%, 25%, 15%; failure rates 1%, 4%, 8%. Find $P(F)$ and all three posteriors.
+3. Priors $(0.2,0.5,0.3)$, likelihoods $(0.8,0.4,0.6)$. Find $P(B)$ and $P(H_3\mid B)$.
+4. Four priors $(0.4,0.3,0.2,0.1)$, likelihoods $(0.1,0.2,0.3,0.7)$. Find $P(H_4\mid B)$.
+5. Three equal-prior hypotheses, likelihoods $(0.1,0.3,0.6)$. Find all posteriors.
+6. Reuse exercise 2 but observe success. Find all posteriors.
+7. Priors $(0.7,0.2,0.1)$, likelihoods $(0,0.5,1)$. Find all posteriors and interpret the zero.
+8. Two server hypotheses overlap because some requests are retried on both servers. Is adding their joint failure probabilities necessarily valid? Explain a possible modelling repair.
+
+## 6. Worked solutions
+
+1. $(0.02,0.028,0.03)$; total $0.078$; $0.028/0.078=35.90\%$.
+2. Weights $(0.006,0.01,0.012)$ sum to 0.028. Divide each by 0.028: $(21.43\%,35.71\%,42.86\%)$.
+3. $0.16+0.20+0.18=0.54$; $0.18/0.54=33.33\%$.
+4. $0.07/(0.04+0.06+0.06+0.07)=30.43\%$.
+5. Weights $(0.1/3,0.3/3,0.6/3)$ sum to $1/3$. Posterior $(0.1,0.3,0.6)$.
+6. Success weights $(0.594,0.24,0.138)$, sum 0.972. Posteriors approximately $(61.11\%,24.69\%,14.20\%)$.
+7. Weights $(0,0.1,0.1)$, sum 0.2. Posterior $(0,0.5,0.5)$. Evidence is impossible under the first hypothesis in this model.
+8. No: overlapping events may double-count. Model mutually exclusive histories such as “only A”, “only B”, “both”, and if necessary “neither”; then sum disjoint paths.
+
+**Bridge to Level 7:** For each hypothesis, instead of a single likelihood we may need the likelihood of several observations.
+
+[Course home](index.qmd) · [Continue to Level 7](07-multiple-observations.qmd)

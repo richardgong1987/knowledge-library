@@ -1,0 +1,168 @@
+---
+title: "Level 8 — Sequential Bayesian Updating"
+description: "Bayesian reasoning course: Level 8, with guided examples, independent exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](07-multiple-observations.qmd) · [Next level](09-bayesian-networks.qmd)
+
+## Learning objective
+
+Use the previous posterior as the next prior. Understand why batch and sequential calculations agree and when dependence requires historical evidence.
+
+## 1. Continue the virus example
+
+The same prior and likelihoods from Level 7 are used. Observations arrive in order: fever, then no headache.
+
+```{mermaid}
+flowchart TD
+    P0["Initial beliefs: infected 20%, not infected 80%"] --> E1["Observe fever: multiply by 0.5 and 0.2"]
+    E1 --> P1["Normalise: 38.46%, 61.54%"]
+    P1 --> E2["Observe no headache: multiply by 0.6 and 0.9"]
+    E2 --> P2["Normalise: 29.41%, 70.59%"]
+    style P1 fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    style P2 fill:#dcfce7,stroke:#16a34a,color:#14532d
+```
+
+Figure 9. Previous posterior becomes the next prior.
+
+At time 1,
+
+$$
+p_1=\frac{0.2(0.5)}{0.2(0.5)+0.8(0.2)}=\frac5{13}.
+$$
+
+At time 2, replace the original prior by $5/13$, and the complement by $8/13$.
+
+$$
+p_2=\frac{(5/13)(0.6)}{(5/13)(0.6)+(8/13)(0.9)}
+=\frac{3}{3+7.2}=\frac5{17}\approx29.41\%.
+$$
+
+Exactly the same result as Level 7, but each piece of evidence was processed on arrival.
+
+## 2. Derive the recursive formula
+
+Let $\mathcal E_t=(E_1,\ldots,E_t)$ and $P_t(H)=P(H\mid\mathcal E_t)$. Apply Bayes conditional on previous evidence:
+
+$$
+\boxed{P_t(H)=
+\frac{P(E_t\mid H,\mathcal E_{t-1})P_{t-1}(H)}
+{P(E_t\mid\mathcal E_{t-1})}}.
+$$
+
+When $E_t$ is independent of the past conditional on each hypothesis $H_i$, this simplifies to
+
+$$
+\boxed{P_t(H_i)=
+\frac{P_{t-1}(H_i)P(E_t\mid H_i)}
+{\sum_{j=1}^nP_{t-1}(H_j)P(E_t\mid H_j)}}.
+$$
+
+For dependent evidence keep the history in the likelihood. Also, the hypothesis is assumed fixed during these updates; a changing system state may require a transition model before incorporating the next observation.
+
+## 3. Why sequential and batch inference agree
+
+From Level 5,
+
+$$
+P(H\mid Y)=\frac{P(H)P(Y\mid H)}{P(Y)}.
+$$
+
+Then,
+
+$$
+\begin{aligned}
+P(H\mid Y,Z)
+&=\frac{P(H\mid Y)P(Z\mid H,Y)}{P(Z\mid Y)}\\
+&=\frac{P(H)P(Y\mid H)P(Z\mid H,Y)}{P(Y)P(Z\mid Y)}\\
+&=\frac{P(H)P(Y,Z\mid H)}{P(Y,Z)}.
+\end{aligned}
+$$
+
+The intermediate normalisation cancels algebraically. With consistent conditional likelihoods and the same evidence, either observation order has the same final posterior. Independent likelihoods make reordering particularly easy. Reusing the same observation is not new evidence.
+
+## 4. Guided example — three servers
+
+Reuse Level 7:
+
+| | Server 1 | Server 2 | Server 3 |
+|---|---:|---:|---:|
+| Prior | 50% | 30% | 20% |
+| High latency | 10% | 40% | 80% |
+| Error | 20% | 50% | 75% |
+
+Time 1 weights $(0.05,0.12,0.16)$ sum to 0.33. Posterior is $(0.05,0.12,0.16)/0.33$.
+
+Time 2 weights are $(0.01,0.06,0.12)/0.33$, sum $0.19/0.33=P(Z\mid Y)$. Divide by this sum: $(0.01,0.06,0.12)/0.19$.
+
+```{=html}
+<figure><svg viewBox="0 0 660 205" width="100%" role="img" aria-label="Three distributions across time for three servers"><text x="10" y="30" fill="#64748b" font-size="13">Prior</text><rect x="125" y="10" width="260" height="36" fill="#2563eb"/><text x="255" y="33" font-size="13" text-anchor="middle" fill="white">50.00%</text><rect x="385" y="10" width="156" height="36" fill="#d97706"/><text x="463" y="33" font-size="13" text-anchor="middle" fill="white">30.00%</text><rect x="541" y="10" width="104" height="36" fill="#0d9488"/><text x="593" y="33" font-size="13" text-anchor="middle" fill="white">20.00%</text><text x="10" y="90" fill="#64748b" font-size="13">High latency</text><rect x="125" y="70" width="78.787878" height="36" fill="#2563eb"/><text x="164.393939" y="93" font-size="13" text-anchor="middle" fill="white">15.15%</text><rect x="203.787878" y="70" width="189.0909072" height="36" fill="#d97706"/><text x="298.33333159999995" y="93" font-size="13" text-anchor="middle" fill="white">36.36%</text><rect x="392.87878520000004" y="70" width="252.1212148" height="36" fill="#0d9488"/><text x="518.9393926" y="93" font-size="13" text-anchor="middle" fill="white">48.48%</text><text x="10" y="150" fill="#64748b" font-size="13">Error logged</text><rect x="125" y="130" width="27.3684216" height="36" fill="#2563eb"/><text x="138.6842108" y="153" font-size="9" text-anchor="middle" fill="white">5.26%</text><rect x="152.3684216" y="130" width="164.2105244" height="36" fill="#d97706"/><text x="234.4736838" y="153" font-size="13" text-anchor="middle" fill="white">31.58%</text><rect x="316.578946" y="130" width="328.421054" height="36" fill="#0d9488"/><text x="480.78947300000004" y="153" font-size="13" text-anchor="middle" fill="white">63.16%</text></svg><figcaption>Figure 10. Server 1 (blue), Server 2 (orange), Server 3 (teal). More evidence shifts the posterior distribution.</figcaption></figure>
+```
+
+## 5. Dependent evidence
+
+Database overload can affect slow queries, which in turn affect latency. If $Y$ is slow SQL and $Z$ high API latency, the second likelihood may depend on $Y$.
+
+```{mermaid}
+flowchart LR
+    H["Database overload"] --> Y["Slow queries"] --> Z["High API latency"]
+    H --> Z
+```
+
+Do not multiply marginal likelihoods blindly; use $P(Z\mid H,Y)$ and $P(Z\mid\neg H,Y)$.
+
+Example: prior 0.4; slow-query rates 0.75 and 0.25. First posterior $0.3/(0.3+0.15)=2/3$. Given slow queries, assume high-latency rates 0.6 and 0.2 under the two hypotheses. Next posterior $(2/3)(0.6)/[(2/3)(0.6)+(1/3)(0.2)]=6/7$. These rates allow additional dependence on overload beyond the simple chain; if the pure chain holds, both conditional rates would be equal for fixed $Y$.
+
+## 6. Python and interactive state
+
+```python
+def update(p, likelihood):
+    if len(p) != len(likelihood):
+        raise ValueError("Length mismatch")
+    w = [a * b for a, b in zip(p, likelihood)]
+    s = sum(w)
+    if s <= 0:
+        raise ValueError("Impossible evidence")
+    return [v / s for v in w]
+
+p = [.5, .3, .2]
+for likelihood in [[.1, .4, .8], [.2, .5, .75]]:
+    p = update(p, likelihood)
+    print([round(v, 4) for v in p])
+# [0.1515, 0.3636, 0.4848]
+# [0.0526, 0.3158, 0.6316]
+```
+
+Valid, aligned inputs are assumed. Streaming updates do $O(nm)$ work and use $O(n)$ working state; for dependent observations the supplied likelihoods must incorporate relevant history.
+
+```{=html}
+<div class="border rounded p-3" id="seq-lab"><strong>Update the same three-server distribution</strong><p>Each observation can be used at most once in this model.</p><button type="button" data-e="0">High latency</button> <button type="button" data-e="1">Error logged</button> <button type="button" data-reset>Reset</button><div data-history aria-live="polite"></div></div><script>(()=>{const root=document.getElementById("seq-lab"),out=root.querySelector("[data-history]"),buttons=[...root.querySelectorAll("[data-e]")],lik=[[.1,.4,.8],[.2,.5,.75]],labels=["High latency","Error logged"],colors=["#2563eb","#d97706","#0d9488"];let p;function row(label){const section=document.createElement("div");section.style.marginTop=".7rem";const t=document.createElement("p");t.textContent=label+": "+p.map(v=>(100*v).toFixed(2)+"%").join(" | ");section.append(t);const bar=document.createElement("div");bar.style.cssText="display:flex;overflow:hidden;height:28px;border-radius:5px";p.forEach((v,i)=>{const s=document.createElement("span");s.style.width=(100*v)+"%";s.style.background=colors[i];bar.append(s)});section.append(bar);out.append(section)}function reset(){p=[.5,.3,.2];out.replaceChildren();buttons.forEach(b=>b.disabled=false);row("Prior")}buttons.forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;let k=Number(b.dataset.e),w=p.map((v,i)=>v*lik[k][i]),s=w.reduce((a,b)=>a+b,0);p=w.map(v=>v/s);b.disabled=true;row(labels[k])}));root.querySelector("[data-reset]").addEventListener("click",reset);reset()})();</script>
+```
+
+Try both observation orders; the final posterior is identical.
+
+## 7. Independent exercises
+
+1. Prior infection $0.3$; fever likelihoods $(0.6,0.2)$ and headache $(0.5,0.1)$. Observe fever then headache. Calculate both posteriors after each time.
+2. Server traffic $(0.6,0.3,0.1)$; latency $(0.2,0.4,0.8)$; error $(0.1,0.5,0.6)$. Calculate three posteriors after latency, then after error.
+3. Prior overload 0.4; slow queries likelihood $(0.75,0.25)$. High latency given slow queries has likelihood $(0.6,0.2)$ under overload/not overload. Find both successive overload posteriors.
+4. Reverse the order in exercise 1; compute headache-only and final posterior.
+5. A coin is either fair or biased toward heads (0.8), with equal priors. Observe H, H, T in independent tosses given coin type. Calculate the biased-coin posterior after each toss.
+6. For the original virus exercise, compute $P(\neg Z\mid Y)$ using the previous posterior and compare to $P(Y,\neg Z)/P(Y)$.
+7. A monitoring pipeline receives the exact same error event twice. Should the posterior be updated twice using the same likelihood? Explain.
+8. Explain why a state that changes over time cannot always be treated as a single fixed hypothesis.
+
+## 8. Worked solutions
+
+1. First weights $0.18,0.14$, posterior $(0.5625,0.4375)$. Second weights $0.28125,0.04375$, posterior $(0.865385,0.134615)$.
+2. First weights $(0.12,0.12,0.08)$, sum 0.32, posterior $(0.375,0.375,0.25)$. Second weights $(0.0375,0.1875,0.15)$ sum to 0.375; posterior $(0.1,0.5,0.4)$.
+3. First $0.3/(0.3+0.15)=2/3$. Second $(2/3)(0.6)/[(2/3)(0.6)+(1/3)(0.2)]=6/7\approx85.71\%$.
+4. Headache first gives $0.15/(0.15+0.07)=15/22$. Then fever gives $(0.15)(0.6)/[(0.15)(0.6)+(0.07)(0.2)]=0.09/0.104=86.54\%$.
+5. After first H: $0.8/(0.8+0.5)=8/13$. After HH: $0.64/(0.64+0.25)=64/89$. After HHT: $0.128/(0.128+0.125)=128/253\approx50.59\%$.
+6. $(5/13)(0.6)+(8/13)(0.9)=10.2/13\approx0.784615$; also $0.204/0.26$.
+7. No. A duplicated event provides no additional observation. Deduplicate by event ID; truly repeated measurements require a model for their joint or conditional likelihoods.
+8. A database can recover or become overloaded between observations. Model $P(H_t\mid H_{t-1})$ and predict the current state before updating, rather than assuming one static $H$.
+
+**Bridge to Level 9:** A network describes which variables directly influence each conditional distribution; it tells us what can be factored and what must be summed out.
+
+[Course home](index.qmd) · [Continue to Level 9](09-bayesian-networks.qmd)
