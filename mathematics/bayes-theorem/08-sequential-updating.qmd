@@ -152,6 +152,29 @@ Try both observation orders; the final posterior is identical.
 7. A monitoring pipeline receives the exact same error event twice. Should the posterior be updated twice using the same likelihood? Explain.
 8. Explain why a state that changes over time cannot always be treated as a single fixed hypothesis.
 
+### Lecture-scenario exercises
+
+Reuse the infection and umbrella cases. The posterior after each piece of evidence becomes the prior for the next update; if evidence is dependent, use likelihoods conditioned on the earlier evidence.
+
+```{mermaid}
+flowchart LR
+    P["Prior"] --> D["Observe cough"]
+    D --> Q["Posterior 1"]
+    Q --> F["Observe fever"]
+    F --> R["Posterior 2"]
+```
+
+9. In the infection network, use prior $0.2$, cough likelihoods $(0.625,0.35)$ and fever likelihoods $(0.8,0.25)$ under infection and no infection. Update first on cough, then fever; assume conditional independence.
+
+10. Repeat the previous exercise in reverse order. Compare final and intermediate posteriors.
+
+11. Within rainy walks with an umbrella, damage prior $0.2$, wet likelihoods $(0.8,0.1)$, visible-tear likelihoods $(0.9,0.05)$. Assume conditional independence. Update damage after wetness then after seeing a tear.
+
+12. A fault has prior $0.1$. A cold shower has likelihoods $(0.8,0.2)$ under fault and intact. Given the cold shower, the probability of a complaint is $0.9$ under either state. Compute the posterior after both observations and explain why the complaint does not add information.
+
+13. A boiler is faulty with prior $0.2$. Today's test is positive with likelihoods $(0.9,0.1)$. Overnight, a faulty boiler stays faulty with probability $0.8$ and an intact boiler becomes faulty with probability $0.05$. Find today's posterior and tomorrow's predicted prior before a new test.
+
+
 ## 8. Worked solutions
 
 1. First weights $0.18,0.14$, posterior $(0.5625,0.4375)$. Second weights $0.28125,0.04375$, posterior $(0.865385,0.134615)$.
@@ -162,6 +185,19 @@ Try both observation orders; the final posterior is identical.
 6. $(5/13)(0.6)+(8/13)(0.9)=10.2/13\approx0.784615$; also $0.204/0.26$.
 7. No. A duplicated event provides no additional observation. Deduplicate by event ID; truly repeated measurements require a model for their joint or conditional likelihoods.
 8. A database can recover or become overloaded between observations. Model $P(H_t\mid H_{t-1})$ and predict the current state before updating, rather than assuming one static $H$.
+
+### Worked solutions — lecture scenarios
+
+9. After cough: $0.125/(0.125+0.28)=0.3086419753$. After fever: $[0.3086419753(0.8)]/[0.3086419753(0.8)+(1-0.3086419753)(0.25)]=0.5882352941$. This equals the batch answer $0.10/0.17$.
+
+10. Fever first: $0.16/(0.16+0.20)=4/9\approx44.44\%$. Then cough: $(4/9)(0.625)/[(4/9)(0.625)+(5/9)(0.35)]=10/17\approx58.82\%$. Intermediate values differ; final posterior agrees.
+
+11. Wetness posterior $0.16/0.24=2/3$. Tear posterior $(2/3)(0.9)/[(2/3)(0.9)+(1/3)(0.05)]=36/37\approx97.30\%$.
+
+12. Cold shower posterior $0.08/(0.08+0.18)=4/13\approx30.77\%$. Multiplying both posterior weights by $0.9$ cancels during normalisation, leaving $4/13$. The relevant likelihood is $P(D\mid F,C)$, not an unconditional complaint likelihood.
+
+13. Today's posterior $0.18/(0.18+0.08)=9/13$. Tomorrow's prior $(9/13)(0.8)+(4/13)(0.05)=37/65\approx56.92\%$. A changing hidden state requires a transition/prediction step.
+
 
 **Bridge to Level 9:** A network describes which variables directly influence each conditional distribution; it tells us what can be factored and what must be summed out.
 

@@ -279,6 +279,28 @@ The code implements the five inference steps above. It assumes Boolean evidence 
 8. Add a Boolean downstream alert $A$ to the collider, with $P(A\mid L)=0.8,P(A\mid\neg L)=0.1$. Observe $A$ but not $L$. Find $P(D\mid A)$ by marginalisation.
 9. Sketch a monitoring graph for disk failure, disk read errors and API timeouts. Explain one modelling assumption and where you would obtain CPT data. Why is a posterior not proof of root cause?
 
+### Lecture-scenario exercises
+
+Use the lecture's full joint-distribution example and the four-node boiler network. In each exercise, identify evidence, query variables and hidden variables before calculating. For the boiler network, roots $A$ (fault) and $B$ (outage) are independent with priors 0.1 and 0.2. $C$ means cold water; $D$ means complaint. The cold-water CPT for $(a,b),(a,\neg b),(\neg a,b),(\neg a,\neg b)$ is $(0.95,0.8,0.6,0.05)$; complaint probabilities given $c,\neg c$ are $(0.9,0.1)$. These are illustrative values.
+
+```{mermaid}
+flowchart TD
+    A["A: Boiler fault"] --> C["C: Cold water"]
+    B["B: Power outage"] --> C
+    C --> D["D: Complaint"]
+```
+
+10. For the boiler network, derive $P(a,b,c,d)$ from the chain rule and local conditional independence. Calculate its value and $P(a,b,c,\neg d)$.
+
+11. Marginalise $C,D$ from the same boiler network to compute $P(a,b)$. Explain why descendants can be omitted in this query.
+
+12. Compute predictive $P(c\mid a)$ by marginalising the unknown power-outage variable; then use Bayes to find diagnostic $P(a\mid c)$.
+
+13. Observe only John's complaint $d$. Compute $P(d\mid a)$, $P(d)$ and $P(a\mid d)$, summing out cold water and power outage.
+
+14. The fictional infection/cough/fever distribution has eight joint masses in order $(I,DC,F)=(111,110,101,100,011,010,001,000)$: $(0.10,0.025,0.06,0.015,0.07,0.21,0.13,0.39)$. Filter to $DC=F=1$, marginalise $I$ to find evidence, then normalise both hypotheses. Compare a full table with the fork $I\to DC$ and $I\to F$ if conditional independence holds.
+
+
 ## 8. Worked solutions
 
 1. $0.8(0.2)(0.1)=0.016$. Posterior $0.04/(0.04+0.016)=71.43\%$. Infected rows sum to 0.2; not infected rows sum to 0.8, total 1.
@@ -290,6 +312,19 @@ The code implements the five inference steps above. It assumes Boolean evidence 
 7. Three roots require $3$ parameters; two parents require $2^2=4$; three parents $2^3=8$; total 15. A full joint has $2^5-1=31$ independent parameters.
 8. $P(A\mid D)=0.8P(L\mid D)+0.1P(\neg L\mid D)$ where $P(L\mid D)=0.9(0.7)+0.1(0.95)=0.725$. Thus $P(A\mid D)=0.6075$. Under no overload $P(L\mid\neg D)=0.9(0.05)+0.1(0.6)=0.105$, so $P(A\mid\neg D)=0.1735$. Posterior $0.2(0.6075)/[0.2(0.6075)+0.8(0.1735)]=0.1215/0.2603\approx46.68\%$.
 9. One possible graph: disk failure $\to$ read errors $\to$ API timeouts. The pure chain assumes timeouts are conditionally independent of disk failure once read-error status is known. Estimate CPTs from labelled historical incidents and validated metrics; test calibration against held-out observations. Other causes or model misspecification can explain the same evidence. Human verification is required before attributing causality.
+
+### Worked solutions — lecture scenarios
+
+10. $P(a,b,c,d)=P(a)P(b)P(c\mid a,b)P(d\mid c)=0.1(0.2)(0.95)(0.9)=0.0171$. With $\neg d$, replace the final factor by $0.1$, obtaining $0.0019$.
+
+11. The four joint terms for $(c,d),(c,\neg d),(\neg c,d),(\neg c,\neg d)$ are $0.0171,0.0019,0.0001,0.0009$; sum $0.02$. Each descendant CPT sums to one when eliminated, so $P(a,b)=P(a)P(b)=0.02$.
+
+12. $P(c\mid a)=0.2(0.95)+0.8(0.8)=0.83$. $P(c\mid\neg a)=0.2(0.6)+0.8(0.05)=0.16$, giving $P(c)=0.1(0.83)+0.9(0.16)=0.227$. Posterior $0.083/0.227=36.56\%$.
+
+13. $P(d\mid a)=0.9(0.83)+0.1(0.17)=0.764$. $P(d)=0.9(0.227)+0.1(0.773)=0.2816$. $P(a\mid d)=0.1(0.764)/0.2816\approx27.13\%$. An observation at a descendant can update an ancestor.
+
+14. Keep rows 111 and 011. $P(DC,F)=0.10+0.07=0.17$; posteriors $10/17\approx58.82\%$, $7/17\approx41.18\%$. The complete table is an illustrative reconstruction consistent with the lecture's two given masses. It has 8 entries and 7 free parameters; a Boolean fork needs 5 free parameters. The fork factorises as $P(I)P(DC\mid I)P(F\mid I)$ under its conditional-independence assumption.
+
 
 ## Course synthesis
 
