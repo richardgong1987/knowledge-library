@@ -13,13 +13,7 @@ Combine the previous eight levels to represent and reason about a structured net
 
 A Bayesian network is a directed acyclic graph (DAG) whose nodes are random variables and whose directed edges identify the parent variables in local conditional distributions. Acyclic means there is no directed path from a node back to itself. Edges describe modelled probabilistic dependencies; a causal interpretation requires additional assumptions.
 
-```{mermaid}
-flowchart TD
-    X["X: infection"] --> Y["Y: fever"]
-    X --> Z["Z: headache"]
-```
-
-Figure 11. Our Level 7 model is already a simple Bayesian network: a common cause with two children.
+![Scene 1. Our Level 7 model is already a simple Bayesian network: the infection $X$ is a common cause with two children, fever $Y$ and headache $Z$. One small table per node; multiplying one factor per node gives $P(X,Y,\neg Z)=0.2\times0.5\times0.6=0.06$.](images/09-bayesian-networks-illness-map.svg){fig-alt="John says fever, but no headache; Dr Rosa says arrows go from cause to clue. The node X, infection, drawn with a germ, has P(X) = 0.2 and P(not X) = 0.8. Arrows go to Y, fever, with a thermometer, and to Z, headache. Table P(Y given X): X true 0.5 and 0.5, X false 0.2 and 0.8. Table P(Z given X): X true 0.4 and 0.6, X false 0.1 and 0.9. Every row adds up to 1. P(X, Y, Z) = P(X) P(Y given X) P(Z given X), and P(X, Y, not Z) = 0.2 × 0.5 × 0.6 = 0.06. Made-up teaching numbers."}
 
 The prior for $X$ is $P(X)=0.2$. The conditional probability tables (CPTs) for $Y,Z$ are:
 
@@ -80,25 +74,7 @@ A flat joint table of $n$ Boolean variables has $2^n$ rows. A Boolean node with 
 
 ## 3. Three fundamental graph relationships
 
-```{mermaid}
-flowchart LR
-    subgraph Chain
-      direction TB
-      A1["A"] --> B1["B"] --> C1["C"]
-    end
-    subgraph Fork
-      direction TB
-      B2["B"] --> A2["A"]
-      B2 --> C2["C"]
-    end
-    subgraph Collider
-      direction TB
-      A3["A"] --> B3["B"]
-      C3["C"] --> B3
-    end
-```
-
-Figure 12. Chain, fork and collider.
+![Scene 2. Chain, fork and collider in Puddleton. Observing the middle node blocks a chain or a fork, but opens a collider.](images/09-bayesian-networks-three-shapes.svg){fig-alt="Three panels. Chain: database overload to slow SQL to high latency; with the middle unknown the gate is open, once slow SQL is seen it is shut; Ada says know the middle and the two ends stop talking. Fork: infection to fever and to headache; open while the infection is unknown, shut once it is known; Dr Rosa says know the cause and the two clues stop talking. Collider: database overload and network congestion both point to a latency alert; shut while the alert is unknown, open once it is seen; Ada says two separate causes say nothing about each other until you see the alert, then they compete."}
 
 - **Chain:** $A\to B\to C$. The path is blocked when $B$ is observed; $A\perp C\mid B$ in this simple network.
 - **Fork:** $A\leftarrow B\to C$. A common cause can create marginal dependence, but observing $B$ blocks this path.
@@ -145,16 +121,7 @@ If slow SQL is observed too, $P(D\mid S,L)=P(D\mid S)=0.16/(0.16+0.08)=66.67\%$.
 
 Database overload ($D$) and network congestion ($N$) are independent root variables in a simplified monitoring model. Both affect an observed latency alert ($L$).
 
-```{mermaid}
-flowchart TD
-    D["Database overload: 20%"] --> L["High latency"]
-    N["Network congestion: 10%"] --> L
-    style D fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-    style N fill:#fef3c7,stroke:#d97706,color:#78350f
-    style L fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-```
-
-Figure 13. A collider: two plausible causes can coexist, so these are not mutually exclusive alternatives.
+![Scene 3. A collider: Ada's latency alert $L$ has two possible causes, database overload ($20\%$) and network congestion ($10\%$). They can coexist, so they are not mutually exclusive alternatives.](images/09-bayesian-networks-two-causes.svg){fig-alt="Ada at her monitor, which shows a latency alert L, asks: overload? congestion? maybe both, or neither. Two cause cards point at the alert: D, database overload, P(D) = 20%, and N, network congestion, P(N) = 10%. A table gives P(L = true given D, N): no and no 0.05, no and yes 0.60, yes and no 0.70, yes and yes 0.95. Notes: D and N are independent roots; both can happen together, or neither. P(D, N, L) = P(D) P(N) P(L given D, N)."}
 
 | D | N | P(L=true given D,N) | P(L=false given D,N) |
 |---|---|---:|---:|
@@ -200,7 +167,7 @@ These two posteriors need not sum to one: both causes can occur simultaneously, 
 
 ### Explaining away
 
-Now an engineer confirms network congestion. We know $N$ as well as $L$, so only the two N=true rows remain:
+Now Ada confirms network congestion. We know $N$ as well as $L$, so only the two N=true rows remain:
 
 $$
 P(D\mid L,N)=\frac{0.019}{0.048+0.019}=28.36\%.
@@ -208,9 +175,7 @@ $$
 
 The alert is partly explained by the confirmed network congestion, reducing the inferred probability of database overload. This phenomenon is called **explaining away**.
 
-```{=html}
-<figure><svg viewBox="0 0 620 170" width="100%" role="img" aria-label="Database overload probability goes from 20 percent prior to 63.32 percent with alert and to 28.36 percent when network congestion is confirmed"><text x="10" y="32" fill="#64748b" font-size="13">Prior</text><rect x="150" y="13" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="13" width="87" height="30" rx="4" fill="#2563eb"/><text x="242" y="32" fill="#64748b" font-size="12">20.00%</text><text x="10" y="85" fill="#64748b" font-size="13">Latency alert</text><rect x="150" y="66" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="66" width="275.43667995" height="30" rx="4" fill="#2563eb"/><text x="430.43667995" y="85" fill="#64748b" font-size="12">63.32%</text><text x="10" y="138" fill="#64748b" font-size="13">Alert + congestion</text><rect x="150" y="119" width="435" height="30" rx="4" fill="#e2e8f0"/><rect x="150" y="119" width="123.35820914999998" height="30" rx="4" fill="#2563eb"/><text x="278.35820915" y="138" fill="#64748b" font-size="12">28.36%</text></svg><figcaption>Figure 14. Evidence can raise or lower a belief; the graph determines how it should be combined.</figcaption></figure>
-```
+![Scene 4. Evidence can raise or lower a belief; the graph says how to combine it. The alert raises database overload from 20.00% to 63.32%; confirmed congestion explains the alert away and drops it to 28.36%.](images/09-bayesian-networks-explaining-away.svg){fig-alt="Three moments of Ada's belief that the database is overloaded, drawn as red bars. A quiet monitor: P(D) = 20.00%. A monitor with a latency alert: P(D given L) = 63.32%, and congestion P(N given L) = 29.26%. The alert plus confirmed network congestion: P(D given L and N) = 28.36%. Arrows show the belief going up, then down. Ada says the network is jammed, and that explains the alert."}
 
 ## 6. General inference algorithm
 
@@ -283,12 +248,7 @@ The code implements the five inference steps above. It assumes Boolean evidence 
 
 Use the lecture's full joint-distribution example and the four-node boiler network. In each exercise, identify evidence, query variables and hidden variables before calculating. For the boiler network, roots $A$ (fault) and $B$ (outage) are independent with priors 0.1 and 0.2. $C$ means cold water; $D$ means complaint. The cold-water CPT for $(a,b),(a,\neg b),(\neg a,b),(\neg a,\neg b)$ is $(0.95,0.8,0.6,0.05)$; complaint probabilities given $c,\neg c$ are $(0.9,0.1)$. These are illustrative values.
 
-```{mermaid}
-flowchart TD
-    A["A: Boiler fault"] --> C["C: Cold water"]
-    B["B: Power outage"] --> C
-    C --> D["D: Complaint"]
-```
+![Scene 5. Exercise set-up: John's boiler network. A boiler fault ($0.1$) and a power outage ($0.2$) can each make the shower cold; cold water makes John complain.](images/09-bayesian-networks-boiler-network.svg){fig-alt="A, John's boiler fault, P(a) = 0.1, and B, a power outage after a storm, P(b) = 0.2, both point to C, cold water. Table P(c given A, B): yes and yes 0.95, yes and no 0.8, no and yes 0.6, no and no 0.05. C points to D, John complains, saying my shower is cold again: 0.9 if cold, 0.1 if not. The questions P(a, b, c, d) = ?, P(c given a) = ?, P(a given c) = ? and P(a given d) = ? are marked in orange. Illustrative values."}
 
 10. For the boiler network, derive $P(a,b,c,d)$ from the chain rule and local conditional independence. Calculate its value and $P(a,b,c,\neg d)$.
 

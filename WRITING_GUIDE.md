@@ -230,6 +230,29 @@ A puzzle lesson must include:
 Keep program code separate and optional. The purpose is to learn abstract mathematics and reasoning **without requiring programming**. When a checker or script is added, require deterministic tests and distinguish example verification from a general proof.
 
 
+## Mathematics / Bayes' Theorem course: one illustrated story world
+
+Applies to every lesson in `mathematics/bayes-theorem/`. The model lesson is [`01-basic-probability.qmd`](mathematics/bayes-theorem/01-basic-probability.qmd). Run `python3 mathematics/bayes-theorem/illustrations/build_figures.py --check` before publishing.
+
+**One town, one cast, every level.** All pictures happen in Puddleton, a small rainy town. The cast is drawn once in [`illustrations/cast.svg`](mathematics/bayes-theorem/illustrations/cast.svg) and is never redrawn or restyled inside a figure. Do not invent a new setting, a new art style or a new character for a single picture: put the scenario in the hands of someone from the cast instead.
+
+| Character or place | Role in the pictures |
+|---|---|
+| John | Walks to work in the rain under his red umbrella (wet, dry, damaged umbrella); has an old boiler (cold water, faults, his complaint); catches a made-up virus (fever, headache, dry cough) |
+| Ada | John's sister, the engineer. Runs the workshop machines A, B and C (defective devices) and the web shop's three servers and database; does the sums in her notebook |
+| Kit | Ada's ten-year-old daughter. Plays with the bag of balls, the boxes, dice and coins; asks the naive question |
+| Dr Rosa | Runs Puddleton Clinic; her tests and patients use hypothetical teaching numbers, labelled as made-up |
+
+**Keep the lesson's numbers.** A figure shows the numbers the text already uses. When a scenario recurs (the boiler, the umbrella, the virus, the three servers), its numbers stay the same from level to level.
+
+**Figures.** Each lesson shows at least three scenes as `![Scene k. caption](images/NN-slug-name.svg){fig-alt="…"}`: at least two in the teaching sections and one that sets up the exercises.
+
+- Let the picture carry the idea, so a reader understands it without reading the lesson: the cast acts it out, a speech bubble states the insight in plain words, quantities are counted with icons or written as picture equations (three red balls over five balls), arrows show the flow, and the result is large. Keep the text inside a figure short.
+- An exercise scene shows the given numbers and marks each asked quantity with an orange `?`. It never shows an answer.
+- Follow the Fixed Income figure rules: a cream card (`#fffdf7`, `viewBox` 800 wide), the header `Scene k · title`, a muted tag at the top right (`Level n · Puddleton`, or `Level n · exercises`), numbered orange badges, labels carrying the lesson's numbers, and a `<title>` and `<desc>` that state the numbers.
+- Colours: ink `#1f2937`, muted `#6b7280`; red `#dc2626` for the hypothesis being tested (red ball, infected, defective, faulty, overloaded) and blue `#2563eb` for its alternative; teal `#167b72` for Ada and results; orange `#d97706` for badges and questions; green `#16a34a` for evidence that is kept; grey for outcomes the evidence rules out. Three numbered hypotheses (boxes, servers) are blue, orange and `#0d9488`, as in the Level 8 interactive lab; boiler states are normal blue, degraded orange, failed red.
+- Draw the cast with `<use href="#john" …/>`. Leave `<!-- cast:start -->` and `<!-- cast:end -->` inside `<defs>`, then run `python3 mathematics/bayes-theorem/illustrations/build_figures.py <files>` to copy in the symbols. A new recurring prop goes into `cast.svg`, not into one figure.
+
 ## Computing Foundations: Operating Systems, Compilers, Quantum Computing
 
 This top-level category includes three requested second-level subjects: Operating System Principles, Compiler Principles, and Quantum Computing. Quantum computing is interdisciplinary, **not literally a subfield of classical operating-system engineering**; keep the conceptual distinction explicit.
