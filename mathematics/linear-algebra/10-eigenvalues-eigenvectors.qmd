@@ -1,0 +1,169 @@
+---
+title: "Level 10 — Eigenvalues and Eigenvectors"
+description: "Linear algebra course, Level 10: the arrows a matrix never turns, the characteristic polynomial, eigenvectors as null spaces, diagonalisation and fast powers, and the eigenvalues of special matrices, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](09-change-of-basis-invertibility.qmd) · [Next level](11-orthogonality-decompositions.qmd)
+
+## Learning objective
+
+In stretch mode most of Kit's arrows come out on the wall pointing in a new direction. A few come out pointing exactly the same way, only longer or shorter. The question of this level is **which arrows a matrix never turns, and how much it stretches them.** By the end you can solve $S\mathbf v=\lambda\mathbf v$ with the characteristic polynomial, find the eigenvectors as null spaces, write $S=Q\Lambda Q^{-1}$ and use it to press a machine ten times in one step, and recognise the eigenvalues of symmetric, rotation, projection and triangular matrices.
+
+## 1. The arrows that don't turn
+
+Ada's screen is in stretch mode, $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$. Kit draws four arrows on her tablet. East $(1,0)$ shows up as $(2,1)$ and north $(0,1)$ as $(1,2)$: both have turned. The diagonal $(1,1)$ shows up as $(3,3)$, on the same line and three times as long. And $(1,-1)$ shows up exactly as it was.
+
+![Scene 1. In stretch mode east and north come out turned, but $(1,1)$ only stretches three times and $(1,-1)$ does not change at all. Those two are the eigenvectors. The quarter-turn mode, by contrast, turns every arrow.](images/10-eigenvalues-eigenvectors-arrows-that-dont-turn.svg){fig-alt="Kit draws four arrows on her tablet: blue east, orange north and two green diagonals (1, 1) and (1, -1). On Ada's wall screen in stretch mode, faint dashed ghosts show where each arrow would point if nothing turned. The blue arrow comes out as (2, 1) and the orange one as (1, 2), both marked turned with small curved arrows. The green arrow (1, 1) comes out as (3, 3) = 3 times (1, 1) on the same dashed green line, and the green arrow (1, -1) comes out unchanged. Kit asks which arrows do not turn. A box reads S v = lambda v, with S(1, 1) = 3 (1, 1), lambda = 3, and S(1, -1) = 1 (1, -1), lambda = 1. A comparison box shows the quarter-turn mode R turning every arrow by 90 degrees, so no real arrow keeps its line."}
+
+$$
+S\mathbf v=\lambda\,\mathbf v,\qquad \mathbf v\neq\mathbf 0
+$$
+
+**Every symbol explained:** $S$ is a square matrix, here stretch mode. $\mathbf v$ is an **eigenvector**: a nonzero arrow that $S$ does not turn off its line. $\lambda$ (lambda) is its **eigenvalue**, the number the arrow gets multiplied by. *Eigen* is German for "own": these are the matrix's own directions. $\lambda>1$ stretches, $0<\lambda<1$ shrinks, $\lambda=1$ leaves the arrow alone, $\lambda=0$ squashes it to $\mathbf 0$, and a negative $\lambda$ flips it round.
+
+**Substitute real numbers:** $S(1,1)=(2+1,\;1+2)=(3,3)=3\,(1,1)$, so $(1,1)$ is an eigenvector with $\lambda=3$. $S(1,-1)=(2-1,\;1-2)=(1,-1)=1\,(1,-1)$, so $(1,-1)$ is an eigenvector with $\lambda=1$. But $S(1,0)=(2,1)$ is not a multiple of $(1,0)$, so east is not an eigenvector.
+
+**Why it works:** every multiple of an eigenvector is an eigenvector too, because $S(c\mathbf v)=c\,S\mathbf v=c\lambda\mathbf v=\lambda(c\mathbf v)$. For example $S(2,2)=(6,6)=3\,(2,2)$. So an eigenvector really names a whole line through the origin that the matrix keeps in place. For stretch mode these are exactly the tram lines of Level 9.
+
+**What can go wrong:** $\mathbf v=\mathbf 0$ satisfies $S\mathbf 0=\lambda\mathbf 0$ for every $\lambda$ and tells you nothing, so it never counts. And "does not turn" includes flipping: an arrow that comes out reversed on its own line has a negative eigenvalue.
+
+## 2. Hunting the stretch factors
+
+Guessing worked for stretch mode, but it will not work in general. Move everything to one side: $S\mathbf v=\lambda\mathbf v$ becomes $(S-\lambda I)\mathbf v=\mathbf 0$. A nonzero arrow lands on $\mathbf 0$, so $S-\lambda I$ must be a broken machine, and by the Level 9 checklist its determinant is zero.
+
+![Scene 2. Take $\lambda$ off the diagonal, then look for the $\lambda$ that breaks the machine: $\det(S-\lambda I)=(\lambda-1)(\lambda-3)$ is zero at 1 and 3. Each broken machine squashes one green arrow to $\mathbf 0$, and that arrow is the eigenvector.](images/10-eigenvalues-eigenvectors-hunting-lambda.svg){fig-alt="Step 1: S minus lambda I = [2 - lambda, 1; 1, 2 - lambda]. Step 2: a graph of det(S - lambda I) = (2 - lambda) squared - 1 against lambda, a U-shaped curve that dips to -1 at lambda = 2 and crosses zero at lambda = 1 and lambda = 3, marked with green dots, where the machine breaks; the curve is also written as lambda squared - 4 lambda + 3 = (lambda - 1)(lambda - 3). Step 3: two broken matrix machines. S - 3I = [-1 1; 1 -1] takes the green arrow (1, 1) to 0, so (1, 1) is the eigenvector for 3, and S - I = [1 1; 1 1] takes the green arrow (1, -1) to 0, so (1, -1) is the eigenvector for 1. Footer check: 3 + 1 = 4 = 2 + 2 is the trace and 3 times 1 = 3 is det S."}
+
+$$
+\det(S-\lambda I)=0
+$$
+
+**Every symbol explained:** $I$ is the identity matrix, so $S-\lambda I$ is $S$ with $\lambda$ taken off each diagonal entry. Its determinant is a polynomial in $\lambda$, called the **characteristic polynomial**, and its roots are the eigenvalues. For each root, the eigenvectors are the null space $N(S-\lambda I)$, the arrows that the broken machine squashes.
+
+**Substitute real numbers:**
+
+$$
+\det\begin{bmatrix}2-\lambda&1\\1&2-\lambda\end{bmatrix}=(2-\lambda)^2-1=\lambda^2-4\lambda+3=(\lambda-1)(\lambda-3),
+$$
+
+so $\lambda=3$ or $\lambda=1$. For $\lambda=3$, $S-3I=\begin{bmatrix}-1&1\\1&-1\end{bmatrix}$; both rows say $-x+y=0$, so $y=x$ and the eigenvectors are the multiples of $(1,1)$. For $\lambda=1$, $S-I=\begin{bmatrix}1&1\\1&1\end{bmatrix}$; both rows say $x+y=0$, so the eigenvectors are the multiples of $(1,-1)$.
+
+**Why it works:** two quick checks catch most slips. The eigenvalues add up to the **trace**, the sum of the diagonal: $3+1=4=2+2$. They multiply to the determinant: $3\cdot1=3=2\cdot2-1\cdot1$. For any $2\times2$ matrix the characteristic polynomial is $\lambda^2-(\text{trace})\,\lambda+\det$, which is where both checks come from.
+
+**What can go wrong:** do not row-reduce first. Row operations change the eigenvalues, so always subtract $\lambda$ from the original matrix. And if the eigenvector step only gives $\mathbf v=\mathbf 0$, an earlier step has a slip: at a true eigenvalue, $S-\lambda I$ always squashes some nonzero arrow.
+
+## 3. Ten presses in one step
+
+Ada presses stretch mode again and again, and each press turns Kit's treasure arrow a little closer to the diagonal. Multiplying by $S$ ten times is slow. The eigenvectors make it quick.
+
+![Scene 3. With every press the part of the treasure along $(1,1)$ triples while the part along $(1,-1)$ stays at $\tfrac12$, so the arrow swings onto the diagonal. Diagonalising turns ten presses into one power of 3.](images/10-eigenvalues-eigenvectors-many-presses.svg){fig-alt="Top: five snapshots of the treasure arrow drawn at the same length next to the dashed green diagonal: at the start (3, 2) at 33.7 degrees from east, after 1 press (8, 7) at 41.2 degrees, after 2 presses (23, 22) at 43.7 degrees, after 3 presses (68, 67) at 44.6 degrees and after 10 presses (147623, 147622) at 45.0 degrees, on the green line. Bottom left: (3, 2) = 5/2 f1 + 1/2 f2; the f1 part goes 5/2, 15/2, 45/2, 135/2, times 3 each press, and the f2 part stays 1/2, times 1. Bottom right: S to the 10 = Q Lambda to the 10 Q inverse, with Lambda to the 10 = [59049 0; 0 1], so S to the 10 of (3, 2) = (147623, 147622)."}
+
+$$
+S=Q\Lambda Q^{-1},\qquad S^k=Q\Lambda^kQ^{-1}
+$$
+
+**Every symbol explained:** $Q$ has the eigenvectors as its columns, $Q=\begin{bmatrix}1&1\\1&-1\end{bmatrix}$; it is the tram matrix $P$ of Level 9. $\Lambda$ (capital lambda) is the diagonal matrix of the eigenvalues in the same order, $\Lambda=\begin{bmatrix}3&0\\0&1\end{bmatrix}$. Writing $S=Q\Lambda Q^{-1}$ is called **diagonalising** $S$; it is Level 9's $[S]_B=P^{-1}SP$ solved for $S$. $k$ is the number of presses.
+
+**Substitute real numbers:** in $S^k=(Q\Lambda Q^{-1})(Q\Lambda Q^{-1})\cdots(Q\Lambda Q^{-1})$ every $Q^{-1}Q$ in the middle cancels, which leaves $Q\Lambda^kQ^{-1}$, and $\Lambda^k=\begin{bmatrix}3^k&0\\0&1\end{bmatrix}$. The treasure's tram numbers are $Q^{-1}(3,2)=(\tfrac52,\tfrac12)$, so
+
+$$
+S^{10}(3,2)=\tfrac52\,3^{10}(1,1)+\tfrac12(1,-1)=\tfrac52\cdot59049\,(1,1)+\tfrac12(1,-1)=(147623,\;147622).
+$$
+
+**Why it works:** read $Q\Lambda^kQ^{-1}\mathbf x$ from right to left: translate into eigenvector coordinates, multiply each coordinate by its eigenvalue $k$ times, translate back. The part along $(1,1)$ triples with every press while the part along $(1,-1)$ stays at $\tfrac12$. So after a few presses the arrow points almost exactly along $(1,1)$: $33.7^\circ$, $41.2^\circ$, $43.7^\circ$, $44.6^\circ$ from east, and $45.0^\circ$ after ten presses. The direction with the biggest eigenvalue wins in the long run, an idea Level 13 uses for the long-run weather.
+
+**What can go wrong:** not every matrix can be diagonalised. $Q$ needs $n$ independent eigenvectors. The shear $\begin{bmatrix}1&1\\0&1\end{bmatrix}$ has only the eigenvalue 1, and its only eigenvectors lie along $(1,0)$, so there are not enough of them to fill $Q$.
+
+## 4. Special matrices show their eigenvalues
+
+Some kinds of matrix give away their eigenvalues before you calculate anything. Stretch mode is the most useful kind: it equals its own mirror image across the diagonal.
+
+$$
+S^{\mathsf T}=S\;\Longrightarrow\;\text{real eigenvalues and perpendicular eigenvectors}
+$$
+
+**Every symbol explained:** $S^{\mathsf T}$ is the **transpose** of $S$, with rows turned into columns. A matrix with $S^{\mathsf T}=S$ is **symmetric**. Perpendicular means a dot product of zero (Level 2), and $\Longrightarrow$ reads "guarantees".
+
+**Substitute real numbers:** stretch mode is symmetric, its eigenvalues 3 and 1 are real, and $(1,1)\cdot(1,-1)=1-1=0$. Screen mode $A=\begin{bmatrix}2&1\\1&-1\end{bmatrix}$ is symmetric too; Exercise 12 checks it.
+
+**Why it works:** a symmetric matrix stretches the plane along two perpendicular lines, by possibly different amounts, and does nothing else. The other kinds:
+
+| Kind of matrix | Eigenvalues | What the picture says |
+|---|---|---|
+| symmetric, like $S$ | real; eigenvectors perpendicular | a pure stretch along two perpendicular lines |
+| quarter-turn $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$ | $\pm i$, no real ones | every arrow turns $90^\circ$, so no real arrow keeps its line (inset of Scene 1) |
+| projection $P=\begin{bmatrix}1&0\\0&0\end{bmatrix}$ | 1 and 0 | the $x$-axis is kept ($\times1$); the $y$-axis, its kernel, is squashed ($\times0$) |
+| diagonal or triangular | the diagonal entries | $A-\lambda I$ is still triangular, and its determinant is the product of the diagonal |
+
+For $R$, $\det(R-\lambda I)=\lambda^2+1$, which is never zero for a real $\lambda$. Its roots are the imaginary numbers $\pm i$ with $i^2=-1$; complex numbers come back in Level 14.
+
+**What can go wrong:** a matrix full of real numbers can still have no real eigenvectors, as $R$ shows. And perpendicular eigenvectors are a gift of symmetry: Example A below has eigenvectors that are not perpendicular.
+
+## Guided practice
+
+**Example A — a new matrix.** Find the eigenvalues and eigenvectors of $C=\begin{bmatrix}5&4\\1&2\end{bmatrix}$. The trace is 7 and $\det C=10-4=6$, so the characteristic polynomial is $\lambda^2-7\lambda+6=(\lambda-6)(\lambda-1)$, and $\lambda=6$ or $\lambda=1$. For $\lambda=6$: $C-6I=\begin{bmatrix}-1&4\\1&-4\end{bmatrix}$ gives $x=4y$, so $(4,1)$. Check: $C(4,1)=(20+4,\;4+2)=(24,6)=6\,(4,1)$. For $\lambda=1$: $C-I=\begin{bmatrix}4&4\\1&1\end{bmatrix}$ gives $x=-y$, so $(1,-1)$. Check: $C(1,-1)=(5-4,\;1-2)=(1,-1)$. $C$ is not symmetric, and indeed $(4,1)\cdot(1,-1)=3\neq0$.
+
+**Example B — the Workshop after three presses.** Where does stretch mode send the Workshop $(1,3)$ after three presses? Its tram numbers are $(2,-1)$ (Level 9, Exercise 8), so $(1,3)=2\,(1,1)-1\,(1,-1)$. Three presses multiply the first part by $3^3=27$ and the second by $1^3=1$: $S^3(1,3)=54\,(1,1)-(1,-1)=(53,55)$. Check the slow way: $S(1,3)=(5,7)$, $S(5,7)=(17,19)$ and $S(17,19)=(53,55)$.
+
+## Exercises
+
+Unless an exercise says otherwise, $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$ is stretch mode.
+
+### Warm-up
+
+1. Which of $(1,0)$, $(0,1)$, $(2,2)$, $(3,-3)$ and $(1,2)$ are eigenvectors of $S$? Give the eigenvalue of each one that is.
+2. Find the eigenvalues and eigenvectors of $\begin{bmatrix}4&1\\2&3\end{bmatrix}$.
+3. Find the eigenvalues and eigenvectors of the triangular matrix $\begin{bmatrix}2&5\\0&3\end{bmatrix}$.
+4. What are the eigenvalues and eigenvectors of $\begin{bmatrix}4&0\\0&-1\end{bmatrix}$? Where does it send $(3,2)$, and does that arrow turn?
+5. Find the eigenvalues and eigenvectors of the projection $P=\begin{bmatrix}1&0\\0&0\end{bmatrix}$. Which of them is its kernel?
+6. Compute $\det(R-\lambda I)$ for the quarter-turn $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$. Explain with a picture why it has no real eigenvalues.
+7. Find the eigenvalues and eigenvectors of the reflection $F=\begin{bmatrix}1&0\\0&-1\end{bmatrix}$ and say what each one means in the mirror picture.
+
+### Puddleton exercises
+
+The map, the screen modes and the machines are the ones from Levels 8 and 9.
+
+![Scene 4. Exercise set-up: stretch mode on the map, the stairs to the Workshop loft, and three machines with unknown stretch factors. Every orange "?" is a question below.](images/10-eigenvalues-eigenvectors-exercise-puzzles.svg){fig-alt="Top left: stretch mode S = [2 1; 1 2] on the Puddleton map, with teal swipes from Home towards the Clinic (-2, 2) and the Bakery (4, 1); question marks for S(-2, 2), S(4, 1), S cubed and S to the 10 of (4, 1). Top right: a staircase of 10 steps up to a red flag at the Workshop loft, with Kit at the bottom and small curved arrows for a 1-step and a 2-step move; question marks for the number of ways to the top and for the eigenvalues of the counting matrix M = [1 1; 1 0]. Bottom: three matrix machines, screen mode A = [2 1; 1 -1], the broken machine B = [1 2; 2 4] in a red dashed box and the tram-stretch mode T = [3/2 -1/2; -1/2 3/2], each with question marks for its eigenvalues and eigenvectors."}
+
+8. Kit swipes towards the Clinic, $(-2,2)$, and towards the Bakery, $(4,1)$, in stretch mode. What does the wall show for each? Which swipe keeps its direction, and why?
+9. Use $S=Q\Lambda Q^{-1}$ to compute $S^3$ as a matrix. Check it by multiplying $S$ by $S^2=\begin{bmatrix}5&4\\4&5\end{bmatrix}$.
+10. Where does the Bakery swipe $(4,1)$ end up after ten presses of stretch mode? Use the Bakery's tram numbers $(\tfrac52,\tfrac32)$ from Level 9.
+11. Find the eigenvalues and eigenvectors of Level 9's tram-stretch mode $T=\begin{bmatrix}\tfrac32&-\tfrac12\\-\tfrac12&\tfrac32\end{bmatrix}$, and check them with the trace and the determinant.
+12. Find the eigenvalues of screen mode $A=\begin{bmatrix}2&1\\1&-1\end{bmatrix}$ and an eigenvector for each. Show that the two eigenvectors are perpendicular, and explain the negative eigenvalue using $\det A=-3$.
+13. Find the eigenvalues and eigenvectors of the broken machine $B=\begin{bmatrix}1&2\\2&4\end{bmatrix}$. Describe what line mode does to the plane in terms of them.
+14. The stairs to Ada's Workshop loft have 10 steps, and Kit climbs 1 or 2 steps at a time. Let $w_n$ be the number of ways to climb $n$ steps, so $w_1=1$, $w_2=2$ and $w_n=w_{n-1}+w_{n-2}$. Write $(w_{n+1},w_n)=M\,(w_n,w_{n-1})$ with $M=\begin{bmatrix}1&1\\1&0\end{bmatrix}$, use $M^8$ to find $w_{10}$, and find the eigenvalues of $M$. Why does $w_{n+1}/w_n$ settle near 1.618?
+
+## Worked solutions and explanations
+
+1. Multiply and compare. $S(1,0)=(2,1)$ and $S(0,1)=(1,2)$ are turned, so neither is an eigenvector. $S(2,2)=(6,6)=3\,(2,2)$: eigenvalue 3. $S(3,-3)=(6-3,\;3-6)=(3,-3)$: eigenvalue 1. $S(1,2)=(4,5)$, and $4/1\neq5/2$, so it is turned. The eigenvectors are exactly the arrows on the two tram lines.
+
+2. The trace is 7 and the determinant is $12-2=10$, so $\lambda^2-7\lambda+10=(\lambda-5)(\lambda-2)$ and $\lambda=5$ or $\lambda=2$. For $\lambda=5$: $\begin{bmatrix}-1&1\\2&-2\end{bmatrix}$ gives $y=x$, so $(1,1)$; check $(4+1,\;2+3)=(5,5)$. For $\lambda=2$: $\begin{bmatrix}2&1\\2&1\end{bmatrix}$ gives $y=-2x$, so $(1,-2)$; check $(4-2,\;2-6)=(2,-4)=2\,(1,-2)$.
+
+3. A triangular matrix shows its eigenvalues on the diagonal: $\det\begin{bmatrix}2-\lambda&5\\0&3-\lambda\end{bmatrix}=(2-\lambda)(3-\lambda)$, so $\lambda=2$ or $\lambda=3$. For $\lambda=2$: $\begin{bmatrix}0&5\\0&1\end{bmatrix}$ forces $y=0$, so $(1,0)$. For $\lambda=3$: $\begin{bmatrix}-1&5\\0&0\end{bmatrix}$ gives $x=5y$, so $(5,1)$; check $(2\cdot5+5\cdot1,\;3\cdot1)=(15,3)=3\,(5,1)$.
+
+4. It is diagonal, so the eigenvalues are 4, with eigenvector $(1,0)$, and $-1$, with eigenvector $(0,1)$. It sends $(3,2)$ to $(12,-2)$: east parts are stretched 4 times and north parts flipped. $(12,-2)$ is not a multiple of $(3,2)$, so that arrow turns; only arrows along the axes keep their lines.
+
+5. $\det(P-\lambda I)=(1-\lambda)(0-\lambda)$, so $\lambda=1$ or $\lambda=0$. For $\lambda=1$: $P-I=\begin{bmatrix}0&0\\0&-1\end{bmatrix}$ forces $y=0$, so $(1,0)$: the $x$-axis is kept. For $\lambda=0$: $P$ itself forces $x=0$, so $(0,1)$: the $y$-axis is squashed. The eigenvectors for $\lambda=0$ are always the kernel, here the $y$-axis from Level 8.
+
+6. $\det\begin{bmatrix}-\lambda&-1\\1&-\lambda\end{bmatrix}=\lambda^2+1$. For any real $\lambda$ this is at least 1, so it is never zero and there is no real eigenvalue. The picture says the same: a quarter-turn moves every nonzero arrow off its own line by $90^\circ$. The roots are $\lambda=\pm i$. Check: $i+(-i)=0$ is the trace and $i\cdot(-i)=-i^2=1$ is $\det R$.
+
+7. $F$ is diagonal: $\lambda=1$ with eigenvector $(1,0)$, and $\lambda=-1$ with eigenvector $(0,1)$. Arrows along the mirror line stay as they are; arrows perpendicular to the mirror flip to the other side, the same line pointing the opposite way. Check: trace $1+(-1)=0$ and $\det F=1\cdot(-1)=-1$.
+
+8. $S(-2,2)=(-4+2,\;-2+4)=(-2,2)$: the Clinic swipe comes out unchanged, eigenvalue 1. It lies on the $(1,-1)$ tram line, since $(-2,2)=-2\,(1,-1)$, as Level 9's Exercise 8 found. $S(4,1)=(8+1,\;4+2)=(9,6)$, which is not a multiple of $(4,1)$, so the Bakery swipe turns.
+
+9. $\Lambda^3=\begin{bmatrix}27&0\\0&1\end{bmatrix}$, so $Q\Lambda^3=\begin{bmatrix}27&1\\27&-1\end{bmatrix}$ and $S^3=\begin{bmatrix}27&1\\27&-1\end{bmatrix}\cdot\tfrac12\begin{bmatrix}1&1\\1&-1\end{bmatrix}=\tfrac12\begin{bmatrix}28&26\\26&28\end{bmatrix}=\begin{bmatrix}14&13\\13&14\end{bmatrix}$. Check: $SS^2=\begin{bmatrix}2\cdot5+1\cdot4&2\cdot4+1\cdot5\\1\cdot5+2\cdot4&1\cdot4+2\cdot5\end{bmatrix}=\begin{bmatrix}14&13\\13&14\end{bmatrix}$. Also the trace $28=27+1$ and the determinant $196-169=27=27\cdot1$.
+
+10. $(4,1)=\tfrac52(1,1)+\tfrac32(1,-1)$. Ten presses give $S^{10}(4,1)=\tfrac52\cdot59049\,(1,1)+\tfrac32(1,-1)=(147622.5+1.5,\;147622.5-1.5)=(147624,\;147621)$. Check: the two components add up to $5\cdot59049=295245$, and they differ by $2\cdot\tfrac32=3$.
+
+11. $\det(T-\lambda I)=(\tfrac32-\lambda)^2-\tfrac14=\lambda^2-3\lambda+2=(\lambda-1)(\lambda-2)$, so $\lambda=1$ or $\lambda=2$. For $\lambda=1$: $T-I=\begin{bmatrix}\tfrac12&-\tfrac12\\-\tfrac12&\tfrac12\end{bmatrix}$ gives $y=x$, so $(1,1)$. For $\lambda=2$: $T-2I=\begin{bmatrix}-\tfrac12&-\tfrac12\\-\tfrac12&-\tfrac12\end{bmatrix}$ gives $y=-x$, so $(1,-1)$. That is how Ada built $T$: keep $\mathbf f_1$, double $\mathbf f_2$. Check: trace $3=1+2$ and $\det T=\tfrac94-\tfrac14=2=1\cdot2$.
+
+12. $\det(A-\lambda I)=(2-\lambda)(-1-\lambda)-1=\lambda^2-\lambda-3$. The quadratic formula gives $\lambda=\tfrac{1\pm\sqrt{13}}2$, about $2.303$ and $-1.303$. The first row of $(A-\lambda I)\mathbf v=\mathbf 0$ is $(2-\lambda)x+y=0$, so $\mathbf v=(1,\;\lambda-2)$: about $(1,\;0.303)$ and $(1,\;-3.303)$. Their dot product is $1+(\lambda_1-2)(\lambda_2-2)=1+\lambda_1\lambda_2-2(\lambda_1+\lambda_2)+4=1-3-2+4=0$, so they are perpendicular, as a symmetric matrix promises. Check: the sum is $1$, the trace, and the product is $-3=\det A$. One eigenvalue is negative, so one direction comes out flipped. That flip is the minus sign in $\det A=-3$ from Level 5.
+
+13. The trace is 5 and $\det B=0$, so $\lambda^2-5\lambda=\lambda(\lambda-5)$ and $\lambda=0$ or $\lambda=5$. For $\lambda=0$ the eigenvectors are the kernel, the multiples of $(2,-1)$ (Level 8, Exercise 10). For $\lambda=5$: $B-5I=\begin{bmatrix}-4&2\\2&-1\end{bmatrix}$ gives $y=2x$, so $(1,2)$; check $B(1,2)=(1+4,\;2+8)=(5,10)=5\,(1,2)$. $B$ is symmetric and $(2,-1)\cdot(1,2)=0$. So line mode squashes the $(2,-1)$ direction to nothing and stretches the $(1,2)$ line five times, which is why everything lands on that line.
+
+14. Counting by hand: $w_1,\dots,w_{10}=1,2,3,5,8,13,21,34,55,89$, so there are 89 ways. With the matrix: $M^2=\begin{bmatrix}2&1\\1&1\end{bmatrix}$, $M^4=(M^2)^2=\begin{bmatrix}5&3\\3&2\end{bmatrix}$ and $M^8=(M^4)^2=\begin{bmatrix}34&21\\21&13\end{bmatrix}$. Then $(w_{10},w_9)=M^8(w_2,w_1)=M^8(2,1)=(68+21,\;42+13)=(89,55)$. The eigenvalues solve $\lambda^2-\lambda-1=0$, so $\lambda=\tfrac{1\pm\sqrt5}2$, about $1.618$ and $-0.618$. Each step multiplies the part along the first eigenvector by $1.618$ and the part along the second by $-0.618$, which shrinks it towards nothing. So the pair $(w_{n+1},w_n)$ lines up with the first eigenvector and the ratio settles near $1.618$: $89/55\approx1.618$.
+
+**Bridge to Level 11:** stretch mode's eigenvectors were perpendicular. Shrunk to length 1, they become the tilted orthonormal basis $(1,1)/\sqrt2$ and $(1,-1)/\sqrt2$ from Level 6, and $Q$ becomes a matrix whose inverse is just its transpose. Level 11 follows perpendicular directions further and splits matrices into simple pieces.
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §6.1 Eigenvalues and eigenvectors and §6.2 Special types of matrices. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 11](11-orthogonality-decompositions.qmd)

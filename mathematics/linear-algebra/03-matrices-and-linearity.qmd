@@ -1,0 +1,183 @@
+---
+title: "Level 3 — Matrices and Linearity"
+description: "Linear algebra course, Level 3: matrices as tables of numbers, adding, scaling and transposing them, the matrix–vector product seen by rows and by columns, and what makes a rule linear, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](02-vectors.qmd) · [Next level](04-row-reduction.qmd)
+
+## Learning objective
+
+Every morning the Bakery has to turn a pile of orders into a pile of bills. Ada builds a machine that does all of them in one go, and then finds that the very same machine runs the wall screen in her workshop. By the end of this level you can read a matrix, add, scale and transpose it, multiply a matrix by a vector in two ways, and test whether a rule is linear.
+
+## 1. A matrix is a table of numbers
+
+The baker writes the morning orders in a table: one row for each customer and one column for each item. John wants 2 buns and 3 cookies; Ada wants 1 bun and 1 cookie. Drop the words and keep the numbers in their places, and you have a **matrix**.
+
+![Scene 1. The Bakery order book is a matrix: one row per customer, one column per item. Each entry has an address, row first. Two days of orders add entry by entry, scaling repeats an order, and the transpose turns the table on its side.](images/03-matrices-and-linearity-order-book.svg){fig-alt="Left: John and Ada next to the Bakery order book, a table with rows John and Ada and columns bun and cookie. John's row holds 2 buns and 3 cookies, Ada's row 1 bun and 1 cookie, drawn as icons. An arrow turns the table into the matrix Q with entries 2, 3, 1, 1, labelled q11 = 2, q12 = 3, q21 = 1, q22 = 1, and size 2 by 2, meaning 2 rows and 2 columns. Right, step 2: Monday's matrix plus Tuesday's matrix (1, 2; 3, 0) gives the two-day total (3, 5; 4, 1), entry by entry. Step 3: 5 times Q is (10, 15; 5, 5), every entry times 5. Step 4: the transpose Q T has rows bun and cookie and columns John and Ada, (2, 1; 3, 1), the baker's view."}
+
+$$
+Q=\begin{bmatrix}q_{11}&q_{12}\\ q_{21}&q_{22}\end{bmatrix}=\begin{bmatrix}2&3\\ 1&1\end{bmatrix}
+$$
+
+**Every symbol explained:** $Q$ (for quantities) is the whole table. $q_{ij}$ is the **entry** in row $i$ and column $j$, always row first, then column. Row 1 is John, row 2 is Ada; column 1 is buns, column 2 is cookies. A matrix with $m$ rows and $n$ columns is called $m\times n$ ("m by n"), and the set of all such matrices is written $\mathbb R^{m\times n}$. Here $m=n=2$.
+
+**Substitute real numbers:** $q_{12}=3$ is row 1, column 2: John's cookies. $q_{21}=1$ is row 2, column 1: Ada's buns. Three more operations, each entry by entry:
+
+- **Adding:** Tuesday's orders are $Q_{\text{Tue}}=\begin{bmatrix}1&2\\3&0\end{bmatrix}$. Both days together: $Q+Q_{\text{Tue}}=\begin{bmatrix}2+1&3+2\\1+3&1+0\end{bmatrix}=\begin{bmatrix}3&5\\4&1\end{bmatrix}$.
+- **Scaling:** the same order every weekday for 5 days is $5Q=\begin{bmatrix}10&15\\5&5\end{bmatrix}$.
+- **Transposing:** swap rows and columns, $(Q^{\mathsf T})_{ij}=q_{ji}$. The baker's view has one row per item and one column per customer: $Q^{\mathsf T}=\begin{bmatrix}2&1\\3&1\end{bmatrix}$.
+
+**Why it works:** a matrix is careful bookkeeping, and the position of a number carries its meaning. Adding two days adds each customer's buns to the same customer's buns. Scaling by 5 repeats every order five times.
+
+**What can go wrong:** $q_{12}$ and $q_{21}$ are different entries (3 and 1 here). And you can only add matrices of the same size: a $2\times2$ table and a $3\times2$ table do not line up.
+
+## 2. Matrix times vector: Ada's bill machine
+
+From Level 1, a bun costs £2 and a cookie £1. Write the prices as a vector $\mathbf p=(2,1)$. Ada writes the order matrix on the panel of her matrix machine, drops the price vector into the yellow funnel, and the bills come out of the green one.
+
+![Scene 2. Ada's matrix machine turns the price vector (2, 1) into the bills (7, 3). Row view: each customer's row times the prices. Column view: £2 times the bun column plus £1 times the cookie column.](images/03-matrices-and-linearity-bill-machine.svg){fig-alt="Ada stands beside her matrix machine. The panel shows the order matrix (2, 3; 1, 1). The price vector (2, 1), a £2 bun and a £1 cookie, goes into the yellow funnel and the bills (7, 3) come out of the green funnel: John pays £7 and Ada pays £3, and John says it matches his receipt. Bottom left, the row view: John's row (2, 3) dotted with (2, 1) is 4 + 3 = 7, and Ada's row (1, 1) dotted with (2, 1) is 2 + 1 = 3. Bottom right, the column view: 2 times the bun column (2, 1) plus 1 times the cookie column (3, 1) equals (4, 2) + (3, 1) = (7, 3)."}
+
+$$
+A\mathbf x=\begin{bmatrix}a_{11}x_1+a_{12}x_2\\ a_{21}x_1+a_{22}x_2\end{bmatrix}=x_1\begin{bmatrix}a_{11}\\ a_{21}\end{bmatrix}+x_2\begin{bmatrix}a_{12}\\ a_{22}\end{bmatrix}
+$$
+
+**Every symbol explained:** $A$ is any $2\times2$ matrix with entries $a_{ij}$, and $\mathbf x=(x_1,x_2)$ is the input vector, written standing up as a column. The middle form is the **row view**: each entry of the answer is one row of $A$ dotted with $\mathbf x$ (the dot product from Level 2). The right-hand form is the **column view**: the answer is a linear combination of the columns of $A$, with the components of $\mathbf x$ as the weights.
+
+**Substitute real numbers:** take $A=Q$ and $\mathbf x=\mathbf p=(2,1)$.
+
+- Row view: John's bill is $(2,3)\cdot(2,1)=2\cdot2+3\cdot1=7$. Ada's is $(1,1)\cdot(2,1)=2+1=3$.
+- Column view: $2\begin{bmatrix}2\\1\end{bmatrix}+1\begin{bmatrix}3\\1\end{bmatrix}=\begin{bmatrix}4\\2\end{bmatrix}+\begin{bmatrix}3\\1\end{bmatrix}=\begin{bmatrix}7\\3\end{bmatrix}$. In words: the bun column says who bought how many buns, and each bun costs £2; the cookie column says the same for cookies at £1.
+
+Both views give $Q\mathbf p=(7,3)$: John pays £7 and Ada £3, the receipts from Level 1.
+
+**Why it works:** both views do the same four multiplications and two additions. The row view groups them by customer, the column view by item. The same rule works for any size: an $m\times n$ matrix times a vector with $n$ components gives a vector with $m$ components.
+
+**What can go wrong:** the number of columns must equal the length of the input. The order matrix has 2 columns (bun, cookie), so it needs exactly 2 prices. A price list of 3 numbers does not fit, and neither does a $1\times2$ row where a column is expected.
+
+## 3. The columns are where east and north land
+
+Kit draws arrows on her tablet. A projector throws them onto Ada's wall screen, but the screen changes them. Ada tests it with the two unit arrows from Level 2. East $\mathbf e_1=(1,0)$ lands on the wall as $(2,1)$, and north $\mathbf e_2=(0,1)$ lands as $(1,-1)$. She writes those two answers as the columns of a matrix.
+
+![Scene 3. Ada's screen matrix: its first column (2, 1) is where east lands and its second column (1, -1) is where north lands. Kit's swipe (3, 2) = 3 east + 2 north lands at 3(2, 1) + 2(1, -1) = (8, 1).](images/03-matrices-and-linearity-screen-columns.svg){fig-alt="Left: Kit's tablet grid with a blue east arrow (1, 0), an orange north arrow (0, 1) and her teal swipe (3, 2); Kit asks where her swipe lands. A projector sends them to the wall. Right: the wall grid shows the blue arrow landing at (2, 1) and the orange arrow at (1, -1). Three blue copies of (2, 1) and two orange copies of (1, -1) placed tip to tail reach the teal point (8, 1). Below, the matrix A with columns (2, 1) and (1, -1) and the line A times (3, 2) = 3 times (2, 1) + 2 times (1, -1) = (6, 3) + (2, -2) = (8, 1). A box says the same mix in gives the same mix out, A(3 e1 + 2 e2) = 3 A e1 + 2 A e2, while a £1 fee breaks it, in red: f(3) + f(4) = 16 but f(7) = 15."}
+
+$$
+A=\begin{bmatrix}2&1\\ 1&-1\end{bmatrix},\qquad A\mathbf e_1=\begin{bmatrix}2\\ 1\end{bmatrix},\qquad A\mathbf e_2=\begin{bmatrix}1\\ -1\end{bmatrix}
+$$
+
+**Every symbol explained:** $A$ is Ada's screen matrix in normal mode. $\mathbf e_1$ and $\mathbf e_2$ are the east and north unit arrows on the tablet. $A\mathbf e_1$ is where east lands on the wall, and it is exactly the first column of $A$; $A\mathbf e_2$ is the second column.
+
+**Substitute real numbers:** Kit swipes $(3,2)=3\mathbf e_1+2\mathbf e_2$. By the column view,
+
+$$
+A\begin{bmatrix}3\\2\end{bmatrix}=3\begin{bmatrix}2\\1\end{bmatrix}+2\begin{bmatrix}1\\-1\end{bmatrix}=\begin{bmatrix}6\\3\end{bmatrix}+\begin{bmatrix}2\\-2\end{bmatrix}=\begin{bmatrix}8\\1\end{bmatrix}.
+$$
+
+The row view agrees: $(2,1)\cdot(3,2)=8$ and $(1,-1)\cdot(3,2)=3-2=1$.
+
+**Why it works:** multiplying $A$ by $\mathbf e_1=(1,0)$ takes 1 of the first column and 0 of the second, so it picks out the first column. Every swipe is some amount of east plus some amount of north (Level 2), so knowing where east and north land tells you where every swipe lands. To build the matrix of a machine like this, test it on $\mathbf e_1$ and $\mathbf e_2$ and write the answers down as columns.
+
+**What can go wrong:** the trick needs a machine that keeps combinations, which is the subject of Section 4. A screen that also slid every picture one block to the right would send the zero arrow somewhere other than zero, and no matrix can do that.
+
+## 4. Linearity: the same mix in, the same mix out
+
+Level 1 ended with one idea: a linear rule turns any mix of inputs into the same mix of outputs. Now it can be written down exactly.
+
+$$
+f(\alpha\,\mathbf x+\beta\,\mathbf y)=\alpha\,f(\mathbf x)+\beta\,f(\mathbf y)
+$$
+
+**Every symbol explained:** $f$ is a rule that takes an input and gives an output. $\mathbf x$ and $\mathbf y$ are any two inputs (numbers or vectors) and $\alpha$, $\beta$ any two numbers. The left side mixes the inputs first and then applies $f$; the right side applies $f$ first and then mixes the outputs. $f$ is **linear** when the two sides always agree.
+
+**Substitute real numbers:**
+
+- Buns without delivery, $f(x)=2x$: two separate orders of 3 and 4 buns cost $f(3)+f(4)=6+8=14$, and one order of 7 costs $f(7)=14$. The same. Five times an order of 2 costs $f(10)=20=5\cdot f(2)$. Linear.
+- Buns with delivery, $g(x)=2x+1$: $g(3)+g(4)=7+9=16$, but $g(7)=15$. Two deliveries pay the £1 fee twice and one delivery pays it once. **Not linear.**
+- Ada's screen: Kit's swipe $(3,2)$ is the mix $3\mathbf e_1+2\mathbf e_2$, and the wall shows the same mix of outputs, $3(2,1)+2(1,-1)=(8,1)$. That was linearity at work in Section 3.
+
+**Why it works:** every entry of $A\mathbf x$ is a sum of fixed numbers times components of $\mathbf x$. Doubling $\mathbf x$ doubles every term, and adding two inputs adds the terms. So multiplying by a matrix is *always* linear. The reverse holds too: every linear rule on arrows is multiplication by the matrix whose columns are $f(\mathbf e_1)$ and $f(\mathbf e_2)$.
+
+**What can go wrong:** a straight graph is not enough. In Level 1, $f(x)=mx+b$ was called a linear function, but in linear algebra only $b=0$ counts. Choose $\alpha=\beta=0$ and the rule says $f(\mathbf 0)=\mathbf 0$: a linear rule must send zero to zero, and $g(0)=1$ fails. Also, one example that agrees proves nothing, but one example that fails proves the rule is not linear.
+
+## The three views ahead
+
+The single line $A\mathbf x=\mathbf b$ will be read in three ways for the rest of the course.
+
+- **As a system of equations.** $A$ and $\mathbf b$ are known, $\mathbf x$ is not: "which prices give these bills?" Level 4 solves it by row reduction, and Level 5 adds determinants and inverses.
+- **As a transformation.** $A$ moves every arrow $\mathbf x$ to a new arrow $A\mathbf x$, like the wall screen. Levels 8 to 10 study what such moves do, and which directions they keep.
+- **As spaces.** Which outputs $\mathbf b$ can the columns of $A$ reach at all? Levels 6, 7 and 9 describe the lines, planes and spaces that answer it.
+
+## Guided practice
+
+**Example A — muffins make the matrix wider.** On Wednesday John orders 2 buns, 3 cookies and 1 muffin, and Ada 1 of each. A muffin costs £3. The order matrix is $2\times3$ and the price vector has 3 components:
+
+$$
+\begin{bmatrix}2&3&1\\ 1&1&1\end{bmatrix}\begin{bmatrix}2\\1\\3\end{bmatrix}.
+$$
+
+Row view: John $4+3+3=10$, Ada $2+1+3=6$. Column view: $2(2,1)+1(3,1)+3(1,1)=(4,2)+(3,1)+(3,3)=(10,6)$. A $2\times3$ matrix times a 3-vector gives a 2-vector: two bills, £10 and £6.
+
+**Example B — one swipe in two pieces.** Kit draws $(1,2)$ and then $(2,0)$, which together make $(3,2)$. Each piece on its own lands at $A(1,2)=(2+2,\;1-2)=(4,-1)$ and $A(2,0)=(4,2)$. Added: $(4,-1)+(4,2)=(8,1)$, exactly where the whole swipe $(3,2)$ landed. That is linearity with $\alpha=\beta=1$: cutting the input into pieces cuts the output into the matching pieces.
+
+## Exercises
+
+Try each one before opening the solutions. For every product, use one view and check with the other.
+
+### Warm-up
+
+1. $M=\begin{bmatrix}1&0&4\\-2&5&3\end{bmatrix}$. What size is $M$? Read off $m_{13}$, $m_{21}$ and $m_{22}$. Is there an entry $m_{31}$?
+2. With $P=\begin{bmatrix}1&2\\0&3\end{bmatrix}$ and $N=\begin{bmatrix}4&-1\\2&5\end{bmatrix}$, compute $P+N$, $N-P$ and $3P$.
+3. Write down $M^{\mathsf T}$ (with $M$ from Exercise 1) and $P^{\mathsf T}$. What sizes are they? What is $(M^{\mathsf T})^{\mathsf T}$?
+4. Compute $\begin{bmatrix}1&2\\3&4\end{bmatrix}\begin{bmatrix}5\\6\end{bmatrix}$ with the row view and with the column view.
+5. Compute $\begin{bmatrix}1&0\\2&1\\0&3\end{bmatrix}\begin{bmatrix}4\\-1\end{bmatrix}$. What size is the answer, and why can this matrix not multiply a vector with 3 components?
+6. Which of these are linear: $f(x)=5x$, $g(x)=5x+2$, $h(x)=x^2$, $k(x)=-x/3$? Give a failing example for each one that is not.
+7. A machine sends $(1,0)$ to $(3,1)$ and $(0,1)$ to $(-1,2)$, and it is linear. Write its matrix and find where it sends $(2,5)$.
+
+### Puddleton exercises
+
+Prices are bun £2, cookie £1 and muffin £3, so $\mathbf p=(2,1)$ for buns and cookies, or $(2,1,3)$ with muffins. $Q=\begin{bmatrix}2&3\\1&1\end{bmatrix}$ is Monday's order book and $A=\begin{bmatrix}2&1\\1&-1\end{bmatrix}$ is Ada's screen.
+
+![Scene 4. Exercise set-up: Wednesday's order book, a price rise, Dr Rosa's order, the three muffin orders in Ada's machine, two swipes for the wall screen and the delivery fee test. Every orange question mark is a question below.](images/03-matrices-and-linearity-exercise-machine.svg){fig-alt="Exercise board. Top left: Wednesday's order matrix with John 0 buns and 4 cookies and Ada 2 buns and 2 cookies, a bun price rising from £2 to £3, and Dr Rosa's order of 1 bun and 2 cookies; all the bills are question marks. Top right: Ada's matrix machine with the three muffin orders on its panel, John 2, 3, 1, Ada 1, 1, 1 and Dr Rosa 1, 0, 2, the prices (2, 1, 3) going in and three question marks coming out. Bottom left: Kit's tablet with the skip (1, 1) and the arrow (-1, 2), with question marks for where they land on the wall, and the known facts A(3, 2) = (8, 1) and A(1, 0) = (2, 1) with A(4, 2), A(6, 4) and A(2, 2) as question marks. Bottom right: the delivery bill f(x) = 2x + 1 by the Bakery, with question marks for f(1), f(10), 10 times f(1), f(0) and whether it is linear."}
+
+8. Wednesday's orders are John 0 buns and 4 cookies, Ada 2 buns and 2 cookies. Write $Q_{\text{Wed}}$, compute $Q+Q_{\text{Wed}}$ and the bills for Monday and Wednesday together. Check that $(Q+Q_{\text{Wed}})\mathbf p=Q\mathbf p+Q_{\text{Wed}}\mathbf p$.
+9. The bun price rises to £3, so $\mathbf p=(3,1)$. Find Monday's new bills $Q\mathbf p$. Use the column view to explain why John's bill rises by more than Ada's.
+10. Dr Rosa joins with 1 bun and 2 cookies. Write the $3\times2$ order matrix and compute all three bills.
+11. With muffins: John orders $(2,3,1)$, Ada $(1,1,1)$ and Dr Rosa $(1,0,2)$ buns, cookies and muffins. Write the $3\times3$ order matrix and compute the bills both ways.
+12. Where do the skip $(1,1)$ and the arrow $(-1,2)$ land on Ada's wall?
+13. Use only $A(3,2)=(8,1)$ and $A(1,0)=(2,1)$, not the matrix, to find $A(4,2)$, $A(6,4)$ and $A(2,2)$. Then check one of them with the matrix.
+14. For the delivery bill $f(x)=2x+1$, compute $f(1)$, $f(10)$, $10\,f(1)$ and $f(0)$. Show that $f$ is not linear, explain why no matrix can compute it, and say what change would make it linear.
+
+## Worked solutions and explanations
+
+1. $M$ has 2 rows and 3 columns, so it is $2\times3$. $m_{13}=4$ (row 1, column 3), $m_{21}=-2$ and $m_{22}=5$. There is no $m_{31}$: $M$ has no third row. Row first, always.
+
+2. Entry by entry: $P+N=\begin{bmatrix}5&1\\2&8\end{bmatrix}$, $N-P=\begin{bmatrix}3&-3\\2&2\end{bmatrix}$ and $3P=\begin{bmatrix}3&6\\0&9\end{bmatrix}$. Check one corner: $N-P$ bottom right is $5-3=2$.
+
+3. Rows become columns: $M^{\mathsf T}=\begin{bmatrix}1&-2\\0&5\\4&3\end{bmatrix}$, which is $3\times2$, and $P^{\mathsf T}=\begin{bmatrix}1&0\\2&3\end{bmatrix}$, which is $2\times2$. Transposing twice swaps back, so $(M^{\mathsf T})^{\mathsf T}=M$.
+
+4. Row view: $(1,2)\cdot(5,6)=5+12=17$ and $(3,4)\cdot(5,6)=15+24=39$. Column view: $5(1,3)+6(2,4)=(5,15)+(12,24)=(17,39)$. Both give $(17,39)$.
+
+5. Row view: $(1,0)\cdot(4,-1)=4$, $(2,1)\cdot(4,-1)=8-1=7$ and $(0,3)\cdot(4,-1)=-3$. The answer $(4,7,-3)$ has 3 components, one per row. The matrix has 2 columns, so it needs an input with exactly 2 components; each column is waiting for one weight.
+
+6. $f(x)=5x$ and $k(x)=-x/3$ are linear: each is a fixed number times $x$, so mixes pass straight through. $g(x)=5x+2$ is not: $g(0)=2\neq0$, or $g(1)+g(1)=14$ while $g(2)=12$. $h(x)=x^2$ is not: $h(1)+h(1)=2$ while $h(2)=4$.
+
+7. The outputs are the columns: $\begin{bmatrix}3&-1\\1&2\end{bmatrix}$. Then $(2,5)$ lands at $2(3,1)+5(-1,2)=(6-5,\;2+10)=(1,12)$. Row check: $(3,-1)\cdot(2,5)=1$ and $(1,2)\cdot(2,5)=12$.
+
+8. $Q_{\text{Wed}}=\begin{bmatrix}0&4\\2&2\end{bmatrix}$ and $Q+Q_{\text{Wed}}=\begin{bmatrix}2&7\\3&3\end{bmatrix}$. The two-day bills are $(2,7)\cdot(2,1)=11$ for John and $(3,3)\cdot(2,1)=9$ for Ada. Separately: $Q\mathbf p=(7,3)$ and $Q_{\text{Wed}}\mathbf p=(0+4,\;4+2)=(4,6)$, and $(7,3)+(4,6)=(11,9)$. The same, because adding orders and then billing equals billing each day and adding the bills.
+
+9. $Q\mathbf p=3(2,1)+1(3,1)=(6,3)+(3,1)=(9,4)$. The change in price is $(1,0)$: £1 more per bun and nothing more per cookie. By the column view the bills change by $1\times$ the bun column, $(2,1)$. John bought 2 buns, so he pays £2 more; Ada bought 1, so she pays £1 more.
+
+10. $\begin{bmatrix}2&3\\1&1\\1&2\end{bmatrix}$ is $3\times2$: three customers, two items. Times $(2,1)$: John $4+3=7$, Ada $2+1=3$ and Rosa $2+2=4$. The bills are $(7,3,4)$, three numbers because there are three rows.
+
+11. $\begin{bmatrix}2&3&1\\1&1&1\\1&0&2\end{bmatrix}\begin{bmatrix}2\\1\\3\end{bmatrix}$. Row view: John $4+3+3=10$, Ada $2+1+3=6$ and Rosa $2+0+6=8$. Column view: $2(2,1,1)+1(3,1,0)+3(1,1,2)=(4,2,2)+(3,1,0)+(3,3,6)=(10,6,8)$. The bills are £10, £6 and £8. Level 4 tries to run this machine backwards, from the bills to the prices, and meets a surprise.
+
+12. $A(1,1)=1(2,1)+1(1,-1)=(3,0)$: the skip lands flat, 3 blocks east. $A(-1,2)=-1(2,1)+2(1,-1)=(-2+2,\;-1-2)=(0,-3)$: straight down 3 blocks.
+
+13. $(4,2)=(3,2)+(1,0)$, so $A(4,2)=(8,1)+(2,1)=(10,2)$. $(6,4)=2(3,2)$, so $A(6,4)=2(8,1)=(16,2)$. $(2,2)=(3,2)-(1,0)$, so $A(2,2)=(8,1)-(2,1)=(6,0)$. Check with the matrix: $A(2,2)=(2\cdot2+2,\;2-2)=(6,0)$. Linearity lets two known outputs answer questions about many inputs.
+
+14. $f(1)=3$, $f(10)=21$, $10\,f(1)=30$ and $f(0)=1$. Since $f(10)=21\neq30=10\,f(1)$, the rule is not linear: ten separate one-bun deliveries pay the fee ten times, one big delivery pays it once. A matrix always sends the zero vector to zero ($A\mathbf 0=\mathbf 0$), but $f(0)=1$, so no matrix can compute $f$. Drop the fee: $f(x)=2x$ is linear.
+
+**Bridge to Level 4:** Ada's machine runs forwards: prices in, bills out. Level 4 runs it backwards. Given the bills and the order matrix, which prices produced them? And given a picture on the wall, which swipe did Kit make?
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §2.1 Definitions, §2.3 Matrix operations, §2.4 Linearity and §2.5 Overview of linear algebra. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 4](04-row-reduction.qmd)

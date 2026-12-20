@@ -1,56 +1,81 @@
 #!/usr/bin/env python3
-"""Verify the published nine-chapter, 24-lesson linear algebra study path."""
+"""Audit the fourteen-level Puddleton linear algebra course.
+
+Each level must keep the lesson shape described in WRITING_GUIDE.md: explained
+formulas with numbers substituted, guided practice, at least MIN_EXERCISES
+exercises and one worked solution for every exercise, with matching numbers.
+The figures are checked separately by mathematics/puddleton/build_figures.py.
+"""
 from pathlib import Path
 import re
 
-HERE=Path(__file__).resolve().parent
-ROOT=HERE.parent.parent
-GROUPS={
-"01-math-foundations":["01-solving-equations","02-functions-and-vectors"],
-"02-intro-linear-algebra":["01-vectors-and-operations","02-dot-product-and-length","03-matrices-and-linearity"],
-"03-computational-linear-algebra":["01-gaussian-elimination","02-determinant-and-inverse","03-matrix-multiplication"],
-"04-geometric-linear-algebra":["01-lines-planes-and-span","02-projections","03-basis-and-dimension"],
-"05-linear-transformations":["01-what-linearity-means","02-change-of-basis","03-invertibility-and-rank"],
-"06-theoretical-linear-algebra":["01-eigenvalues-and-eigenvectors","02-gram-schmidt","03-matrix-decompositions"],
-"07-applications":["01-least-squares","02-graphics-and-rotations","03-graphs-and-matrices"],
-"08-probability":["01-probability-vectors","02-markov-and-pagerank"],
-"09-quantum-mechanics":["01-dirac-notation","02-unitary-operators"]
-}
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+MIN_EXERCISES = 13
+LEVELS = [
+    "01-equations-and-functions", "02-vectors", "03-matrices-and-linearity",
+    "04-row-reduction", "05-products-determinants-inverses",
+    "06-lines-planes-projections", "07-span-basis-dimension",
+    "08-linear-transformations", "09-change-of-basis-invertibility",
+    "10-eigenvalues-eigenvectors", "11-orthogonality-decompositions",
+    "12-applications", "13-markov-chains-pagerank", "14-quantum-mechanics",
+]
+SECTIONS = ["## Learning objective", "## Guided practice", "## Exercises", "### Warm-up",
+            "### Puddleton exercises", "## Worked solutions and explanations", "**Book link:**"]
+NUMBERED = re.compile(r"^(\d+)\. ", re.M)
 
-def main():
-    nav=(ROOT/"_quarto.yml").read_text()
-    math=(ROOT/"mathematics/index.qmd").read_text()
-    home=(HERE/"index.qmd").read_text()
-    readmap=(HERE/"reading-map.qmd").read_text()
-    assert "Linear Algebra Fundamentals" in math
-    assert 'section: "Linear Algebra Fundamentals"' in nav
-    assert "152-page extended" in home and "preview" in home
-    assert "596-page full book" in readmap
-    assert "linear-algebra/examples/linear_algebra_lab.py" in nav
-    total=0
-    for group,slugs in GROUPS.items():
-        index=(HERE/group/"index.qmd").read_text()
-        assert len(index)>400
-        assert f"mathematics/linear-algebra/{group}/index.qmd" in nav
-        for slug in slugs:
-            path=HERE/group/(slug+".qmd")
-            assert path.exists(),path
-            content=path.read_text()
-            assert len(content)>1450,(path,"not substantial enough")
-            assert "Savov" in content and "preview" in content.lower()
-            matches=list(re.finditer(r"\$\$",content))
-            assert len(matches)==2,(path,"Expected one displayed focal formula")
-            after=content[matches[1].end():]
-            assert after.lstrip().startswith("**Every symbol explained:**"),path
-            assert "**Substitute real numbers:**" in after[:1650],path
-            assert "## Why" in content,path
-            assert "## Your turn" in content,path
-            assert f"{slug}.qmd" in index,path
-            assert f"mathematics/linear-algebra/{group}/{slug}.qmd" in nav,path
-            total+=1
-    assert total==24
-    print(f"PASS: {total} original linear algebra lessons in {len(GROUPS)} book-aligned groups")
-    print("PASS: immediate symbol explanations, numerical substitutions and website navigation")
 
-if __name__=="__main__":
-    main()
+class CurriculumError(Exception):
+    pass
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise CurriculumError(message)
+
+
+def check_level(number: int, stem: str, nav: str, home: str) -> int:
+    """Check one lesson and return its exercise count."""
+    path = HERE / f"{stem}.qmd"
+    require(path.is_file(), f"missing lesson {path.name}")
+    text = path.read_text()
+    require(f'title: "Level {number} — ' in text, f"{stem}: title must start 'Level {number} — '")
+    for heading in SECTIONS:
+        require(heading in text, f"{stem}: missing {heading}")
+    require(text.count("**Every symbol explained:**") >= 2, f"{stem}: explain the symbols of each formula")
+    require(text.count("**Substitute real numbers:**") >= 2, f"{stem}: substitute numbers into each formula")
+    require("Savov" in text.split("**Book link:**")[1], f"{stem}: the book link must name Savov")
+
+    exercises_part = text.split("## Exercises")[1].split("## Worked solutions and explanations")[0]
+    solutions_part = text.split("## Worked solutions and explanations")[1]
+    exercises = [int(n) for n in NUMBERED.findall(exercises_part)]
+    solutions = [int(n) for n in NUMBERED.findall(solutions_part)]
+    require(exercises == list(range(1, len(exercises) + 1)), f"{stem}: exercises must be numbered 1, 2, 3, ...")
+    require(len(exercises) >= MIN_EXERCISES, f"{stem}: {len(exercises)} exercises, need {MIN_EXERCISES}+")
+    require(solutions == exercises, f"{stem}: worked solutions {solutions} do not match exercises {exercises}")
+
+    require(f"mathematics/linear-algebra/{stem}.qmd" in nav, f"{stem}: not in _quarto.yml")
+    require(f"]({stem}.qmd)" in home, f"{stem}: not linked from the course home")
+    if number < len(LEVELS):
+        require(f"]({LEVELS[number]}.qmd)" in text, f"{stem}: no link to the next level")
+    return len(exercises)
+
+
+def main() -> None:
+    nav = (ROOT / "_quarto.yml").read_text()
+    home = (HERE / "index.qmd").read_text()
+    require('section: "Linear Algebra Fundamentals"' in nav, "_quarto.yml: missing the course section")
+    require("linear-algebra/index.qmd" in (ROOT / "mathematics/index.qmd").read_text(),
+            "mathematics/index.qmd: missing the course link")
+    reading_map = (HERE / "reading-map.qmd").read_text()
+    require("152-page" in reading_map and "596-page" in reading_map,
+            "reading-map.qmd: say the source is a 152-page preview of a 596-page book")
+    counts = [check_level(n, stem, nav, home) for n, stem in enumerate(LEVELS, start=1)]
+    print(f"PASS: {len(LEVELS)} levels, {sum(counts)} exercises, each with a worked solution")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except CurriculumError as error:
+        raise SystemExit(f"FAIL: {error}")

@@ -1,0 +1,217 @@
+---
+title: "Level 4 — Solving Systems by Row Reduction"
+description: "Linear algebra course, Level 4: systems of equations as augmented matrices and as A x = b, the three row operations, pivots and reduced row echelon form, and how to tell one answer from none or infinitely many, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](03-matrices-and-linearity.qmd) · [Next level](05-products-determinants-inverses.qmd)
+
+## Learning objective
+
+In Level 3, Ada's machine ran forwards: a swipe or a price list went in, and a picture or a bill came out. Now it has to run backwards. Kit sees $(8,1)$ on the wall and has forgotten which swipe she made; the Bakery has a pile of receipts and no price list. By the end of this level you can write any such puzzle as an augmented matrix and as $A\mathbf x=\mathbf b$, simplify it with three safe row moves to reduced row echelon form, and read off whether there is one answer, none, or infinitely many.
+
+## 1. Kit's wall puzzle is a matrix equation
+
+Kit's arrow on the wall ends at $(8,1)$. Call her forgotten swipe $(x,y)$. Ada's screen sends it to $A(x,y)=(2x+y,\;x-y)$, so the two components must match: $2x+y=8$ and $x-y=1$.
+
+![Scene 1. Which swipe made (8, 1)? The puzzle written as A x = b, then as an augmented matrix, then simplified in four row moves to x = 3, y = 2: the treasure swipe.](images/04-row-reduction-wall-puzzle.svg){fig-alt="Top left: Kit holds her tablet with an orange question mark for the forgotten swipe; the projector shows a teal arrow on Ada's wall ending at (8, 1). Below, the matrix equation: the screen matrix (2, 1; 1, -1) times the unknown column (x, y) equals (8, 1), with labels known matrix A, unknown x and known output b. Then the augmented matrix (2, 1 | 8; 1, -1 | 1), where the bar stands for the equals sign. Right: Ada's notebook with four numbered row moves: swap the rows; row 2 minus 2 times row 1 gives (0, 3 | 6); divide row 2 by 3 to get (0, 1 | 2); row 1 plus row 2 gives (1, 0 | 3). The result x = 3, y = 2 is the swipe (3, 2), with the check A times (3, 2) = (8, 1)."}
+
+$$
+\underbrace{\begin{bmatrix}2&1\\ 1&-1\end{bmatrix}}_{A}\underbrace{\begin{bmatrix}x\\ y\end{bmatrix}}_{\mathbf x}=\underbrace{\begin{bmatrix}8\\ 1\end{bmatrix}}_{\mathbf b}
+\qquad\longleftrightarrow\qquad
+\left[\begin{array}{cc|c}2&1&8\\ 1&-1&1\end{array}\right]
+$$
+
+**Every symbol explained:** $A$ is the known matrix, here Ada's screen. $\mathbf x$ is the unknown vector, Kit's swipe. $\mathbf b$ is the known output, the arrow on the wall. The table on the right is the **augmented matrix** $[A\mid\mathbf b]$: the numbers of $A$ with $\mathbf b$ added as an extra column. The bar stands where the equals signs were, and each row is one equation: row 1 says $2x+y=8$.
+
+**Substitute real numbers:** Kit could guess. Try $(4,0)$: $A(4,0)=(8,4)$, so row 1 fits but row 2 does not. Try $(3,2)$: $2\cdot3+2=8$ and $3-2=1$. Both rows fit. Guessing worked here, but it will not work with three or thirty unknowns, so Section 2 gives a method that always works.
+
+**Why it works:** by the row view from Level 3, the rows of $A\mathbf x$ are exactly the left sides of the equations. The names $x$ and $y$ do not matter to the answer, only the numbers and their positions, so the augmented matrix keeps just those.
+
+**What can go wrong:** keep every unknown in its own column. If an equation has no $y$, write a $0$ in the $y$ column. Dr Rosa's receipt later in this level has no cookies, so its row starts $1,\,0,\,\dots$
+
+## 2. Three row moves that never change the answer
+
+Ada simplifies the augmented matrix one move at a time until the answer can be read off. Only three kinds of move are allowed.
+
+$$
+R_i\leftrightarrow R_j,\qquad R_i\leftarrow\alpha R_i\ \ (\alpha\neq0),\qquad R_i\leftarrow R_i+\alpha R_j
+$$
+
+**Every symbol explained:** $R_i$ is row $i$ of the augmented matrix, which is one whole equation. $\leftrightarrow$ means swap two rows. $\leftarrow$ means "replace by". $\alpha$ is any number. In words: swap two equations; multiply an equation by a non-zero number; add a multiple of one equation to another.
+
+**Substitute real numbers:** Kit's puzzle, as in Ada's notebook in Scene 1.
+
+$$
+\left[\begin{array}{cc|c}2&1&8\\ 1&-1&1\end{array}\right]
+\xrightarrow{R_1\leftrightarrow R_2}
+\left[\begin{array}{cc|c}1&-1&1\\ 2&1&8\end{array}\right]
+\xrightarrow{R_2\leftarrow R_2-2R_1}
+\left[\begin{array}{cc|c}1&-1&1\\ 0&3&6\end{array}\right]
+$$
+
+$$
+\xrightarrow{R_2\leftarrow \frac13 R_2}
+\left[\begin{array}{cc|c}1&-1&1\\ 0&1&2\end{array}\right]
+\xrightarrow{R_1\leftarrow R_1+R_2}
+\left[\begin{array}{cc|c}1&0&3\\ 0&1&2\end{array}\right]
+$$
+
+The last matrix says $x=3$ and $y=2$. Kit's swipe was $(3,2)$, the treasure arrow from Level 2. Check: $A(3,2)=(6+2,\;3-2)=(8,1)$.
+
+**Why it works:** each move turns true equations into true equations: reordering them, multiplying both sides by the same number, or adding equal amounts to both sides. And each move can be undone (swap back, multiply by $1/\alpha$, subtract $\alpha R_j$ again), so no answer is gained or lost along the way.
+
+**What can go wrong:** multiplying a row by $0$ wipes out an equation and cannot be undone, which is why $\alpha\neq0$. The other classic slip is changing the left part of a row and forgetting the number after the bar.
+
+## 3. Pivots and reduced row echelon form
+
+Now the Bakery. Three receipts with muffins: John paid £10 for 2 buns, 3 cookies and 1 muffin; Ada £6 for one of each; Kit £4 for 1 cookie and 1 muffin. With bun $b$, cookie $c$ and muffin $m$:
+
+![Scene 2. Three receipts become a 3 by 4 augmented matrix. Row moves first clear the numbers below each pivot, making a staircase, then clear the numbers above. The finished table reads bun £2, cookie £1, muffin £3.](images/04-row-reduction-muffin-staircase.svg){fig-alt="Top: three receipts with icons. John: 2 buns, 3 cookies, 1 muffin, £10. Ada: 1 bun, 1 cookie, 1 muffin, £6. Kit: 1 cookie, 1 muffin, £4. They become the augmented matrix (2, 3, 1 | 10; 1, 1, 1 | 6; 0, 1, 1 | 4). Badge 1, going down: swap rows 1 and 2, subtract 2 times row 1 from row 2, subtract row 2 from row 3, halve row 3, giving the staircase (1, 1, 1 | 6; 0, 1, -1 | -2; 0, 0, 1 | 3) with the three pivots circled. Badge 2, going up: clear the entries above the pivots to reach (1, 0, 0 | 2; 0, 1, 0 | 1; 0, 0, 1 | 3). The result shows a bun at £2, a cookie at £1 and a muffin at £3, with a check in all three receipts, and Ada notes these are the same prices as in Level 1."}
+
+$$
+\left[\begin{array}{ccc|c}2&3&1&10\\ 1&1&1&6\\ 0&1&1&4\end{array}\right]
+\;\longrightarrow\;
+\left[\begin{array}{ccc|c}1&0&0&2\\ 0&1&0&1\\ 0&0&1&3\end{array}\right]
+$$
+
+**Every symbol explained:** columns 1 to 3 hold the counts of buns, cookies and muffins, and column 4 the totals. A **pivot** is the first non-zero number in a row. The right-hand matrix is in **reduced row echelon form** (RREF), which means:
+
+- every pivot is a 1;
+- each pivot sits to the right of the pivot in the row above, like a staircase going down to the right;
+- a pivot's column has zeros everywhere else;
+- rows of all zeros, if any, sit at the bottom.
+
+**Substitute real numbers:** the moves, in order. *Going down* (zeros below each pivot):
+
+1. $R_1\leftrightarrow R_2$, so that the first pivot is a 1: rows $(1,1,1\mid6)$, $(2,3,1\mid10)$, $(0,1,1\mid4)$.
+2. $R_2\leftarrow R_2-2R_1$: row 2 becomes $(0,1,-1\mid-2)$.
+3. $R_3\leftarrow R_3-R_2$: row 3 becomes $(0,0,2\mid6)$.
+4. $R_3\leftarrow\tfrac12R_3$: row 3 becomes $(0,0,1\mid3)$. The staircase is finished.
+
+*Going up* (zeros above each pivot):
+
+5. $R_2\leftarrow R_2+R_3$ gives $(0,1,0\mid1)$, and $R_1\leftarrow R_1-R_3$ gives $(1,1,0\mid3)$.
+6. $R_1\leftarrow R_1-R_2$ gives $(1,0,0\mid2)$.
+
+Read each row: $b=2$, $c=1$, $m=3$. Check in the receipts: John $4+3+3=10$, Ada $2+1+3=6$, Kit $1+3=4$.
+
+**Why it works:** this recipe is called **Gauss–Jordan elimination**. Going down, each pivot is used to clear its column below it, so every row has one unknown fewer than the row above. Going up, the pivots clear their columns above, until each row holds just one unknown. Because only the three safe moves are used, the final table has exactly the same answers as the receipts.
+
+**What can go wrong:** if a pivot position holds a 0, swap in a lower row that has a non-zero number there. And work column by column, left to right; jumping around tends to undo zeros you have already made.
+
+## 4. One answer, none, or infinitely many
+
+Dr Rosa also kept a receipt: 1 bun and 2 muffins for £8. It is true for the real prices ($2+6=8$). Does it help? Try John, Ada and Rosa together.
+
+![Scene 3. What the finished table says. With Kit's receipt every column has a pivot: one answer. With Dr Rosa's receipt a row of zeros appears and the muffin column has no pivot, so the muffin price is free and there are infinitely many answers. With a misprinted receipt the last row reads 0 = 1: no answer.](images/04-row-reduction-three-outcomes.svg){fig-alt="Three panels. Left, green tick: John, Ada and Kit reduce to the identity with right-hand side (2, 1, 3), three pivots, one answer. Middle, orange: John, Ada and Dr Rosa reduce to (1, 0, 2 | 8; 0, 1, -1 | -2; 0, 0, 0 | 0); the muffin column has no pivot, so the muffin price t is free, bun = 8 - 2t and cookie = t - 2, and three possible price lists are shown for t = 2.5, 3 and 3.5. Rosa says her receipt is true, and Ada answers that it is 3 times Ada's minus John's. Right, red cross: with the receipt misprinted as £9 the last row becomes (0, 0, 0 | 1), which says 0 = 1, so no prices fit."}
+
+$$
+\text{answers}=
+\begin{cases}
+0, & \text{if a row reads } \left[\,0\ \cdots\ 0\mid k\,\right],\ k\neq0\\
+1, & \text{else, if every unknown has a pivot}\\
+\infty, & \text{else: there is a free variable}
+\end{cases}
+$$
+
+**Every symbol explained:** "answers" counts the solutions of the system after it has been reduced. $k$ is the number after the bar in a row whose left part is all zeros; such a row says $0=k$. "Every unknown has a pivot" means that the column of each unknown, left of the bar, holds a pivot. A **free variable** is an unknown whose column has no pivot. You may choose its value freely, and each choice gives one answer.
+
+**Substitute real numbers:** John, Ada and Rosa give $\left[\begin{array}{ccc|c}2&3&1&10\\1&1&1&6\\1&0&2&8\end{array}\right]$. After $R_1\leftrightarrow R_2$, $R_2\leftarrow R_2-2R_1$ and $R_3\leftarrow R_3-R_1$, rows 2 and 3 are $(0,1,-1\mid-2)$ and $(0,-1,1\mid2)$. Then $R_3\leftarrow R_3+R_2$ wipes row 3 out completely, and $R_1\leftarrow R_1-R_2$ finishes:
+
+$$
+\left[\begin{array}{ccc|c}1&0&2&8\\ 0&1&-1&-2\\ 0&0&0&0\end{array}\right].
+$$
+
+The muffin column has no pivot, so the muffin price is free: call it $m=t$. Row 1 says $b+2t=8$ and row 2 says $c-t=-2$, so
+
+$$
+(b,c,m)=(8-2t,\;t-2,\;t).
+$$
+
+$t=3$ gives the real prices $(2,1,3)$, but $t=2.5$ gives $(3,0.5,2.5)$, which fits all three receipts just as well. Positive prices only need $2<t<4$. If Rosa's total had been misprinted as £9, the same moves would end in the row $(0,0,0\mid1)$, which says $0=1$: no prices at all.
+
+**Why it works:** Rosa's receipt is not new information. It is $3\times$ Ada's minus John's: $3(1,1,1\mid6)-(2,3,1\mid10)=(1,0,2\mid8)$. Row reduction discovers this by turning her row into zeros. Three receipts for three unknowns are not automatically three facts. Kit's receipt was a genuinely new fact, so it fixed the answer.
+
+**What can go wrong:** a row of zeros is harmless ($0=0$ is true), and it is not the same as $0=1$. Read the number after the bar before deciding between "infinitely many" and "none".
+
+## Guided practice
+
+**Example A — Level 1's receipts by row reduction.** John $2b+3c=7$ and Ada $b+c=3$:
+
+$$
+\left[\begin{array}{cc|c}2&3&7\\ 1&1&3\end{array}\right]
+\xrightarrow{R_1\leftrightarrow R_2}
+\left[\begin{array}{cc|c}1&1&3\\ 2&3&7\end{array}\right]
+\xrightarrow{R_2\leftarrow R_2-2R_1}
+\left[\begin{array}{cc|c}1&1&3\\ 0&1&1\end{array}\right]
+\xrightarrow{R_1\leftarrow R_1-R_2}
+\left[\begin{array}{cc|c}1&0&2\\ 0&1&1\end{array}\right].
+$$
+
+So $b=2$ and $c=1$. These are the same steps as the elimination in Level 1, written without the letters.
+
+**Example B — a pivot in the wrong place.** In quarter-turn mode the wall uses $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$ and shows $(-2,3)$. The augmented matrix $\left[\begin{array}{cc|c}0&-1&-2\\1&0&3\end{array}\right]$ starts with a 0 where the first pivot should be, so swap first: $\left[\begin{array}{cc|c}1&0&3\\0&-1&-2\end{array}\right]$. Then $R_2\leftarrow-R_2$ gives $\left[\begin{array}{cc|c}1&0&3\\0&1&2\end{array}\right]$. The swipe was $(3,2)$ again. Check: turning $(3,2)$ a quarter turn anticlockwise gives $(-2,3)$.
+
+## Exercises
+
+Try each one before opening the solutions. Name every row move you use, and check the answer in the original equations.
+
+### Warm-up
+
+1. Write the augmented matrix for $x+2y=7$ and $3x-y=0$, then solve by row reduction.
+2. Which of these are in reduced row echelon form? (a) $\left[\begin{array}{cc|c}1&0&4\\0&1&-1\end{array}\right]$ (b) $\left[\begin{array}{cc|c}1&2&3\\0&1&1\end{array}\right]$ (c) $\left[\begin{array}{cc|c}0&1&2\\1&0&5\end{array}\right]$ (d) $\left[\begin{array}{cc|c}1&3&2\\0&0&0\end{array}\right]$ (e) $\left[\begin{array}{cc|c}2&0&4\\0&1&1\end{array}\right]$
+3. Solve $2x+4y=10$ and $x+3y=7$ by row reduction.
+4. Solve $x+y+z=6$, $2x-y+z=3$ and $x+2y-z=2$ by row reduction.
+5. A system in $x,y,z$ has reduced to $\left[\begin{array}{ccc|c}1&0&2&5\\0&1&-1&1\\0&0&0&0\end{array}\right]$. Write every solution using $z=t$, and give two particular solutions.
+6. One answer, none, or infinitely many? (a) $\left[\begin{array}{cc|c}1&2&3\\0&0&4\end{array}\right]$ (b) $\left[\begin{array}{cc|c}1&2&3\\0&0&0\end{array}\right]$ (c) $\left[\begin{array}{cc|c}1&0&-1\\0&1&5\end{array}\right]$
+7. Write $3x+2y=12$ and $x-y=-1$ as $A\mathbf x=\mathbf b$, naming $A$, $\mathbf x$ and $\mathbf b$, and solve it.
+
+### Puddleton exercises
+
+Ada's screen is $A=\begin{bmatrix}2&1\\1&-1\end{bmatrix}$ in normal mode and $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$ in stretch mode. Bun $b$, cookie $c$ and muffin $m$ are prices in pounds.
+
+![Scene 4. Exercise set-up: three pictures on Ada's wall whose swipes are unknown, and a pile of Bakery and clinic receipts. Every orange question mark is a question below.](images/04-row-reduction-exercise-wall.svg){fig-alt="Exercise board. Left: Ada's wall screen in normal mode shows two teal arrows ending at (5, 4) and (0, -3), and a second screen in stretch mode shows an arrow ending at (7, 8); each arrow has an orange question mark for the swipe that made it, and Kit holds a tablet with a question mark. Right: receipts drawn with icons. Dr Rosa: 1 bun and 2 cookies, £4. Kit: 3 buns and 1 cookie, £7. Kit's second receipt: 1 bun, 1 cookie and 2 muffins, £9. Dr Rosa's misprinted receipt: 1 bun and 2 muffins, £9. Two clinic orders: 1 bun and 2 muffins, £8, and 2 buns and 4 muffins, £16. Every unknown price or swipe is an orange question mark."}
+
+8. The wall in normal mode shows $(5,4)$. Which swipe did Kit make?
+9. The wall in normal mode shows $(0,-3)$. Which swipe made it?
+10. Dr Rosa paid £4 for 1 bun and 2 cookies, and Kit paid £7 for 3 buns and 1 cookie. Find the prices by row reduction.
+11. Kit's second receipt says 1 bun, 1 cookie and 2 muffins cost £9. Use it with John's ($2b+3c+m=10$) and Ada's ($b+c+m=6$) receipts to find all three prices.
+12. Dr Rosa's receipt is misprinted: 1 bun and 2 muffins for £9 instead of £8. Show by row reduction that John's, Ada's and this receipt have no common answer, and point to the row that proves it.
+13. The clinic orders only buns and muffins: 1 bun and 2 muffins for £8, then 2 buns and 4 muffins for £16. Find every price pair $(b,m)$ that fits. Which pairs make sense as prices? What if the second total had been £15?
+14. In stretch mode the wall shows $(7,8)$. Which swipe made it?
+
+## Worked solutions and explanations
+
+1. $\left[\begin{array}{cc|c}1&2&7\\3&-1&0\end{array}\right]$. $R_2\leftarrow R_2-3R_1$ gives $(0,-7\mid-21)$; $R_2\leftarrow-\tfrac17R_2$ gives $(0,1\mid3)$; $R_1\leftarrow R_1-2R_2$ gives $(1,0\mid1)$. So $(x,y)=(1,3)$, Ada's Workshop. Check: $1+6=7$ and $3-3=0$.
+
+2. (a) Yes. (b) No: the pivot in row 2 has a 2 above it. (c) No: the pivot of row 2 is to the *left* of the one above; one swap fixes it. (d) Yes: one pivot, and the zero row is at the bottom. (e) No: the first pivot is 2, not 1; halve row 1.
+
+3. $\left[\begin{array}{cc|c}2&4&10\\1&3&7\end{array}\right]$. $R_1\leftarrow\tfrac12R_1$ gives $(1,2\mid5)$; $R_2\leftarrow R_2-R_1$ gives $(0,1\mid2)$; $R_1\leftarrow R_1-2R_2$ gives $(1,0\mid1)$. So $(x,y)=(1,2)$. Check: $2+8=10$ and $1+6=7$.
+
+4. Going down: $R_2\leftarrow R_2-2R_1$ gives $(0,-3,-1\mid-9)$, and $R_3\leftarrow R_3-R_1$ gives $(0,1,-2\mid-4)$. Swap rows 2 and 3 to get a 1 as the pivot: $(0,1,-2\mid-4)$ and $(0,-3,-1\mid-9)$. Then $R_3\leftarrow R_3+3R_2$ gives $(0,0,-7\mid-21)$, so $z=3$. Going up: $y=-4+2z=2$ and $x=6-y-z=1$. The answer is $(1,2,3)$. Check: $2-2+3=3$ and $1+4-3=2$.
+
+5. Row 1 says $x+2z=5$ and row 2 says $y-z=1$, while $z=t$ is free. So $(x,y,z)=(5-2t,\;1+t,\;t)$. With $t=0$: $(5,1,0)$. With $t=1$: $(3,2,1)$. Check the second in row 1: $3+2=5$.
+
+6. (a) The last row says $0=4$: no answer. (b) A zero row and no pivot in column 2: $y=t$ is free and $x=3-2t$, so infinitely many. (c) Two pivots and no bad row: exactly one answer, $(x,y)=(-1,5)$.
+
+7. $A=\begin{bmatrix}3&2\\1&-1\end{bmatrix}$, $\mathbf x=\begin{bmatrix}x\\y\end{bmatrix}$ and $\mathbf b=\begin{bmatrix}12\\-1\end{bmatrix}$. Swap so that the row starting with 1 is on top: $(1,-1\mid-1)$, $(3,2\mid12)$. Then $R_2\leftarrow R_2-3R_1$ gives $(0,5\mid15)$, so $y=3$, and $x=-1+y=2$. Check: $6+6=12$ and $2-3=-1$.
+
+8. Solve $2x+y=5$ and $x-y=4$. Swap; $R_2\leftarrow R_2-2R_1$ gives $(0,3\mid-3)$, so $y=-1$; then $x=4+y=3$. The swipe was $(3,-1)$. Check: $A(3,-1)=(6-1,\;3+1)=(5,4)$.
+
+9. Solve $2x+y=0$ and $x-y=-3$. Swap; $R_2\leftarrow R_2-2R_1$ gives $(0,3\mid6)$, so $y=2$ and $x=-3+y=-1$. The swipe was $(-1,2)$, as in Level 3, Exercise 12. Check: $A(-1,2)=(-2+2,\;-1-2)=(0,-3)$.
+
+10. $\left[\begin{array}{cc|c}1&2&4\\3&1&7\end{array}\right]$. $R_2\leftarrow R_2-3R_1$ gives $(0,-5\mid-5)$, and $R_2\leftarrow-\tfrac15R_2$ gives $(0,1\mid1)$. $R_1\leftarrow R_1-2R_2$ gives $(1,0\mid2)$. So $b=2$ and $c=1$, the same prices as in Level 1's Example B.
+
+11. $\left[\begin{array}{ccc|c}2&3&1&10\\1&1&1&6\\1&1&2&9\end{array}\right]$. Swap rows 1 and 2. $R_2\leftarrow R_2-2R_1$ gives $(0,1,-1\mid-2)$, and $R_3\leftarrow R_3-R_1$ gives $(0,0,1\mid3)$. Going up: $R_2\leftarrow R_2+R_3$ gives $(0,1,0\mid1)$, and then $R_1\leftarrow R_1-R_2-R_3$ gives $(1,0,0\mid2)$. So $(b,c,m)=(2,1,3)$. Check Kit: $2+1+6=9$.
+
+12. The same moves as in Section 4 now give a last row of $(0,0,0\mid1)$: $R_3\leftarrow R_3-R_1$ leaves $(0,-1,1\mid3)$, and adding row 2, $(0,1,-1\mid-2)$, gives $(0,0,0\mid1)$. That row says $0=1$, which is impossible, so no prices fit. The receipts contradict each other: $3\times$ Ada's minus John's says this order must cost £8, not £9.
+
+13. $\left[\begin{array}{cc|c}1&2&8\\2&4&16\end{array}\right]$, and $R_2\leftarrow R_2-2R_1$ gives the zero row $(0,0\mid0)$. The muffin price is free, $m=t$, and $b=8-2t$. Prices must be positive, so $t>0$ and $8-2t>0$, which means $0<t<4$; for example $(2,3)$, $(4,2)$ or $(6,1)$. The second order is just the first one doubled, so it adds no information. With £15 the zero row becomes $(0,0\mid-1)$, which says $0=-1$, so there is no answer.
+
+14. Solve $2x+y=7$ and $x+2y=8$. Swap: $(1,2\mid8)$, $(2,1\mid7)$. $R_2\leftarrow R_2-2R_1$ gives $(0,-3\mid-9)$, so $y=3$ and $x=8-2y=2$. The swipe was $(2,3)$. Check: $S(2,3)=(4+3,\;2+6)=(7,8)$.
+
+**Bridge to Level 5:** each time, Kit's puzzle needed a fresh round of row moves. Level 5 builds the undo machine $A^{-1}$ once, so that any wall picture $\mathbf b$ gives its swipe as $\mathbf x=A^{-1}\mathbf b$. Its determinant tells in advance whether an undo machine exists at all, which is exactly what went wrong with Dr Rosa's receipt.
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §3.1 Reduced row echelon form and §3.2 Matrix equations. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 5](05-products-determinants-inverses.qmd)

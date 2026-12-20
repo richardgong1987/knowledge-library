@@ -1,0 +1,191 @@
+---
+title: "Level 11 — Inner Products, Gram–Schmidt and Decompositions"
+description: "Linear algebra course, Level 11: curves and matrices as vectors, inner products for curves, Gram–Schmidt orthonormal bases, and the eigen, LU, QR and singular value decompositions, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](10-eigenvalues-eigenvectors.qmd) · [Next level](12-applications.qmd)
+
+## Learning objective
+
+Ada has two rulers screwed to her workbench at a slant, one along $(4,3)$ and one along $(1,2)$. Every measurement with them is a tangle, because they are not square to each other. She wants two rulers that meet at a right angle, are exactly one unit long and still cover the whole bench. By the end of this level you can treat curves and matrices as vectors and measure angles between them with an **inner product**. You can straighten any set of rulers with the **Gram–Schmidt** recipe. You can also read the big matrix **decompositions** as one family: a hard matrix written as a product of easy pieces.
+
+## 1. Anything you can add and scale is a vector
+
+Ada's wall screen draws curves as well as arrows. To save a curve, it stores only three numbers: the ones in front of $1$, $x$ and $x^2$. Kit asks the naive question: "Is a curve a vector?"
+
+![Scene 1. Ada stores each curve as its three coefficients, so curves add like lists: $(1,1,0)+(0,0,1)=(1,1,1)$. Their inner product is the area under the product curve. $\langle1,x\rangle=\tfrac12$, but $\langle1,x-\tfrac12\rangle=0$ because the two triangles cancel.](images/11-orthogonality-decompositions-curves-as-vectors.svg){fig-alt="Ada's wall screen draws, for x from 0 to 1, the ramp 1 + x in blue, the bowl x squared in orange and their sum 1 + x + x squared in teal. Below it the stored lists add: (1, 1, 0) + (0, 0, 1) = (1, 1, 1). On the right, the area under 1 times x is a blue triangle of one half, so 1 and x are not perpendicular. The product of 1 and x minus one half makes a triangle of minus one eighth below the axis and plus one eighth above, so their inner product is 0 and they are perpendicular. Kit asks whether a curve is a vector, and Ada says anything you can add and scale is one, like the Bakery price list (2, 1, 3) or a 2 by 2 matrix."}
+
+$$
+p(x)=a_0+a_1x+a_2x^2\;\longleftrightarrow\;(a_0,a_1,a_2)
+$$
+
+**Every symbol explained:** $p(x)$ is a curve, here a polynomial of degree at most 2, and $x$ is the position along the screen. $a_0$ is the height at $x=0$, $a_1$ says how much the curve tilts and $a_2$ how much it bends. The double arrow $\longleftrightarrow$ means "is stored as". All such curves together form a set called $P_2$.
+
+**Substitute real numbers:** the ramp $p(x)=1+x$ is stored as $(1,1,0)$ and the bowl $q(x)=x^2$ as $(0,0,1)$. Adding the curves gives $1+x+x^2$, and adding the lists gives $(1,1,1)$, which is the same thing. Scaling works too: $2p=2+2x\leftrightarrow(2,2,0)$. Check at $x=1$: $p(1)+q(1)=2+1=3$, and $1+1+1^2=3$.
+
+**Why it works:** adding two curves adds their heights at every $x$, and that adds the matching coefficients, just as arrows add component by component in Level 2. A set is a **vector space** when you can add and scale its members without leaving the set and the Level 2 rules still hold. The order of adding does not matter, there is a zero (the flat curve $0$), every member has a negative, and scaling spreads over sums. Then every idea you know carries over. The curves $1,x,x^2$ form a basis (Level 7), so $P_2$ has dimension 3.
+
+Other Puddleton things are vectors too. The Bakery's price list for a bun, a cookie and a muffin is $(2,1,3)$. A $2\times2$ screen mode is a vector with four numbers, for example
+
+$$
+A+S=\begin{bmatrix}2&1\\1&-1\end{bmatrix}+\begin{bmatrix}2&1\\1&2\end{bmatrix}=\begin{bmatrix}4&2\\2&1\end{bmatrix}.
+$$
+
+The four matrices with a single 1 in them form a basis, so the $2\times2$ matrices have dimension 4.
+
+**What can go wrong:** "curves of degree exactly 2" is *not* a vector space. $(x^2+x)+(-x^2)=x$ has degree 1, so the sum falls out of the set, and the zero curve is missing too.
+
+## 2. An inner product: a dot product for curves
+
+"If curves are vectors," Kit asks, "can two curves be perpendicular?" For that Ada needs a dot product for curves. She multiplies the two curves point by point and measures the area under the product between $x=0$ and $x=1$, as on the right of Scene 1.
+
+$$
+\langle f,g\rangle=\int_0^1 f(x)\,g(x)\,dx,\qquad \lVert f\rVert=\sqrt{\langle f,f\rangle}
+$$
+
+**Every symbol explained:** $\langle f,g\rangle$ (read "f with g") is the **inner product** of the curves $f$ and $g$. Like a dot product, it is a single number. $\int_0^1\ldots\,dx$ means the area under a curve from $x=0$ to $x=1$, where area below the axis counts as negative. $f(x)\,g(x)$ is the product curve and $\lVert f\rVert$ is the length of $f$. Two curves are **orthogonal** (perpendicular) when $\langle f,g\rangle=0$. One fact from calculus is all you need here: $\int_0^1x^n\,dx=\frac1{n+1}$. So the areas under $1$, $x$, $x^2$ and $x^3$ are $1$, $\tfrac12$, $\tfrac13$ and $\tfrac14$.
+
+**Substitute real numbers:** $\langle1,x\rangle=\int_0^1x\,dx=\tfrac12$, the area of a triangle with base 1 and height 1. It is not zero, so the flat curve $1$ and the ramp $x$ are not perpendicular. Now lower the ramp by a half: $\langle1,x-\tfrac12\rangle=\tfrac12-\tfrac12\cdot1=0$. In Scene 1 the triangle below the axis ($-\tfrac18$) and the one above ($+\tfrac18$) cancel, so these two curves *are* perpendicular. The length of the lowered ramp is $\lVert x-\tfrac12\rVert=\sqrt{\int_0^1(x-\tfrac12)^2\,dx}=\sqrt{\tfrac13-\tfrac12+\tfrac14}=\sqrt{1/12}\approx0.289$.
+
+**Why it works:** chop the interval from 0 to 1 into thin slices and write down the height of each curve in every slice. Each curve becomes a long list of numbers. "Multiply matching heights, add, and multiply by the slice width" is then the Level 2 dot product of the two lists. With four slices measured at their midpoints $\tfrac18,\tfrac38,\tfrac58,\tfrac78$, you get $\langle1,x\rangle\approx(\tfrac18+\tfrac38+\tfrac58+\tfrac78)\times\tfrac14=\tfrac12$. Every inner product obeys the three rules the dot product obeys. It is symmetric, $\langle f,g\rangle=\langle g,f\rangle$. It is linear in each slot. And $\langle f,f\rangle>0$ unless $f=0$. Lengths, angles and projections are all built from these rules, so they now work for curves as well.
+
+**What can go wrong:** "perpendicular" depends on which inner product you choose. On the interval from $-1$ to $1$, $\int_{-1}^{1}x\,dx=0$, so there $1$ and $x$ *are* perpendicular. The plain dot product of the stored lists gives yet another answer: $(1,0,0)\cdot(0,1,0)=0$. Always say which inner product you mean.
+
+## 3. Gram–Schmidt: straightening Ada's rulers
+
+Back to the bench. Ruler 1 lies along $\mathbf v_1=(4,3)$ and ruler 2 along $\mathbf v_2=(1,2)$, and they meet at $26.6^\circ$. Ada keeps ruler 1. From ruler 2 she removes its shadow on ruler 1, the projection of Level 6. Then she shrinks both rulers to length 1.
+
+![Scene 2. Gram–Schmidt in three steps. Keep ruler 1. Take away the green shadow of ruler 2 on it, which leaves $(-0.6,0.8)$ at a right angle. Then shrink both to length 1. The recipe, written as matrices, is $A=QR$.](images/11-orthogonality-decompositions-gram-schmidt-rulers.svg){fig-alt="Three panels on Ada's workbench grid. Panel 1: ruler 1 along v1 = (4, 3) in blue and ruler 2 along v2 = (1, 2) in orange meet at 26.6 degrees, not 90. Panel 2: the green shadow of ruler 2 on ruler 1 is (1.6, 1.2), a dashed line drops from the tip of ruler 2 onto ruler 1 at a right angle, and the teal leftover w2 = (1, 2) minus 0.4 times (4, 3) = (-0.6, 0.8) stands at a right angle to ruler 1. Panel 3, zoomed in: the unit rulers e1 = (0.8, 0.6) and e2 = (-0.6, 0.8) meet at a right angle on the unit circle, made by dividing by the lengths 5 and 1. Ada says: keep one ruler, remove its shadow, then shrink both to 1. A result box shows A = QR: the matrix with columns (4, 3) and (1, 2) equals Q with columns (0.8, 0.6) and (-0.6, 0.8) times R = rows (5, 2) and (0, 1), so v1 = 5 e1 and v2 = 2 e1 + 1 e2."}
+
+$$
+\mathbf w_1=\mathbf v_1,\qquad
+\mathbf w_2=\mathbf v_2-\frac{\langle\mathbf v_2,\mathbf w_1\rangle}{\langle\mathbf w_1,\mathbf w_1\rangle}\,\mathbf w_1,\qquad
+\hat{\mathbf e}_i=\frac{\mathbf w_i}{\lVert\mathbf w_i\rVert}
+$$
+
+**Every symbol explained:** $\mathbf v_1$ and $\mathbf v_2$ are the starting vectors, the slanted rulers. The fraction times $\mathbf w_1$ is the shadow of $\mathbf v_2$ on $\mathbf w_1$, the projection $\Pi_{\mathbf w_1}(\mathbf v_2)$ of Level 6. $\mathbf w_2$ is what is left once the shadow has been taken away. $\hat{\mathbf e}_1$ and $\hat{\mathbf e}_2$ (read "e-hat") are the finished unit rulers. $\langle\cdot,\cdot\rangle$ is any inner product: the dot product for arrows, the area integral for curves. With a third vector, subtract its shadows on both $\mathbf w_1$ and $\mathbf w_2$, and so on.
+
+**Substitute real numbers:** $\langle\mathbf v_2,\mathbf w_1\rangle=1\cdot4+2\cdot3=10$ and $\langle\mathbf w_1,\mathbf w_1\rangle=16+9=25$. The shadow is $\tfrac{10}{25}(4,3)=(1.6,1.2)$, so $\mathbf w_2=(1,2)-(1.6,1.2)=(-0.6,0.8)$. Check: $(4,3)\cdot(-0.6,0.8)=-2.4+2.4=0$. The lengths are $\lVert\mathbf w_1\rVert=5$ and $\lVert\mathbf w_2\rVert=\sqrt{0.36+0.64}=1$, so $\hat{\mathbf e}_1=(0.8,0.6)$ and $\hat{\mathbf e}_2=(-0.6,0.8)$.
+
+**Why it works:** the shadow is exactly the part of $\mathbf v_2$ that points along $\mathbf w_1$ (Level 6). Once it is removed, nothing of $\mathbf w_2$ points along $\mathbf w_1$, so their inner product is 0. Dividing by a length changes the size of a vector, not its direction. The new rulers still cover the whole bench, because each new ruler is a combination of the old ones and each old ruler is a combination of the new ones. The same recipe works for curves. Gram–Schmidt on $1$ and $x$ with the area inner product gives $1$ and $x-\tfrac{\langle x,1\rangle}{\langle1,1\rangle}\cdot1=x-\tfrac12$, the perpendicular pair of Scene 1.
+
+**The recipe as a matrix, $A=QR$.** Write down how to rebuild the old rulers from the new ones: $\mathbf v_1=5\,\hat{\mathbf e}_1$ and $\mathbf v_2=2\,\hat{\mathbf e}_1+1\,\hat{\mathbf e}_2$. Each number is a dot product: $\hat{\mathbf e}_1\cdot\mathbf v_1=5$, $\hat{\mathbf e}_1\cdot\mathbf v_2=0.8+1.2=2$ and $\hat{\mathbf e}_2\cdot\mathbf v_2=-0.6+1.6=1$. In matrix form,
+
+$$
+\underbrace{\begin{bmatrix}4&1\\3&2\end{bmatrix}}_{A}=\underbrace{\begin{bmatrix}0.8&-0.6\\0.6&0.8\end{bmatrix}}_{Q}\underbrace{\begin{bmatrix}5&2\\0&1\end{bmatrix}}_{R}.
+$$
+
+$Q$ has **orthonormal** columns (perpendicular, length 1), so $Q^{\mathsf T}Q=I$ and $Q^{-1}=Q^{\mathsf T}$: undoing $Q$ costs nothing. $R$ is upper triangular because $\hat{\mathbf e}_1$ was built from $\mathbf v_1$ alone.
+
+**What can go wrong:** if $\mathbf v_2$ is parallel to $\mathbf v_1$, the leftover $\mathbf w_2$ is the zero vector and cannot be divided by its length. Such rulers are dependent (Level 7) and never covered a plane. The order matters too: starting with ruler 2 gives a different pair of square rulers, which is just as good.
+
+## 4. Decompositions: hard matrices as products of easy pieces
+
+Kit draws a circle on her tablet, and Ada switches the screen to stretch mode $S$ from Level 10. The wall shows an egg. "Why is my circle an egg?" Ada's answer works for every matrix: it turns, stretches along two perpendicular axes, and turns again.
+
+![Scene 3. Stretch mode $S$ turns Kit's circle into an egg in three moves: turn by $-45^\circ$, stretch by 3 and 1, then turn back by $45^\circ$. That is the singular value decomposition $S=U\Sigma V^{\mathsf T}$, one of the four decompositions in the family below it.](images/11-orthogonality-decompositions-svd-circle.svg){fig-alt="Kit draws a unit circle on her tablet with a green arrow towards (1, 1) and an orange arrow towards (-1, 1), and asks why her circle is an egg on the wall. Three steps follow. V transpose turns by minus 45 degrees so the green arrow points east and the orange arrow north. Sigma stretches east by 3 and north by 1, giving a flat ellipse. U turns back by 45 degrees, so Ada's wall shows a tilted egg-shaped ellipse with the green arrow 3 long towards (1, 1). The result line reads S = U Sigma V transpose = turn, stretch, turn, and the green dot goes from (0.71, 0.71) to (1, 0) to (3, 0) to (2.12, 2.12). Below, four family cards: Eigen S = Q Lambda Q inverse from Level 10, LU M = L U from Level 4, QR A = Q R from Scene 2, and SVD A = U Sigma V transpose, which works for every matrix."}
+
+$$
+A=U\,\Sigma\,V^{\mathsf T}
+$$
+
+**Every symbol explained:** this is the **singular value decomposition** (SVD). Read it from right to left, the order in which it acts on a vector. $V^{\mathsf T}$ is the first turn. It is an orthogonal matrix, so it keeps lengths and right angles, and it lines up the input's two special perpendicular directions (the columns of $V$) with the axes. $\Sigma$ (capital sigma) is diagonal. It stretches along the axes by the **singular values** $\sigma_1\ge\sigma_2\ge0$. $U$ is the second turn, into the output's directions (the columns of $U$). An orthogonal matrix may also include a mirror flip. Every matrix has an SVD, even a non-square one.
+
+**Substitute real numbers:** for $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$,
+
+$$
+U=V=\frac1{\sqrt2}\begin{bmatrix}1&-1\\1&1\end{bmatrix},\qquad \Sigma=\begin{bmatrix}3&0\\0&1\end{bmatrix}.
+$$
+
+Follow the green dot on Kit's circle, $(1,1)/\sqrt2\approx(0.71,0.71)$. $V^{\mathsf T}$ turns it to $(1,0)$, $\Sigma$ stretches it to $(3,0)$, and $U$ turns it to $(3,3)/\sqrt2\approx(2.12,2.12)$, which is exactly $S(0.71,0.71)$. The orange dot $(-0.71,0.71)$ goes to $(0,1)$, stays at $(0,1)$ and comes back to $(-0.71,0.71)$. So the unit circle becomes an ellipse with half-axes 3 and 1. Its area grows from $\pi$ to $3\pi$, which matches $\det S=3$. Multiplying out gives $U\Sigma V^{\mathsf T}=\tfrac12\begin{bmatrix}4&2\\2&4\end{bmatrix}=S$.
+
+**Why it works:** $S$ is symmetric and its eigenvalues are positive, so its SVD is the eigendecomposition of Level 10 with the eigenvectors scaled to length 1. The second eigenvector is taken as $(-1,1)$ rather than $(1,-1)$; it is the same direction, and this choice makes $U$ a pure turn by $45^\circ$. For any other matrix, the columns of $V$ are the eigenvectors of $A^{\mathsf T}A$, and each $\sigma_i$ is the square root of an eigenvalue of $A^{\mathsf T}A$. Every matrix sends some pair of perpendicular directions to another perpendicular pair, and the SVD names both pairs.
+
+**The family.** Each decomposition splits a matrix into easy pieces, and you have now met all four:
+
+| Decomposition | Easy pieces | Where it comes from | Puddleton example |
+|---|---|---|---|
+| Eigen, $S=Q\Lambda Q^{-1}$ | eigenvectors $Q$, eigenvalues $\Lambda$ | Level 10 | $Q$ has columns $(1,1)$ and $(1,-1)$; $\Lambda=\operatorname{diag}(3,1)$ |
+| LU, $M=LU$ | lower triangle $L$ (the row operations), upper triangle $U$ (the staircase form) | row reduction, Level 4 | the Bakery bills, below |
+| QR, $A=QR$ | orthonormal columns $Q$, upper triangle $R$ | Gram–Schmidt, Section 3 | Ada's rulers $(4,3)$ and $(1,2)$ |
+| SVD, $A=U\Sigma V^{\mathsf T}$ | turn, stretch, turn | this section | stretch mode $S$ |
+
+The LU example is the Bakery from Level 4, with Ada's bill $b+c=3$ on top and John's bill $2b+3c=7$ below. Row reduction subtracts 2 times row 1 from row 2. $U$ is the staircase that is left, and $L$ remembers the 2:
+
+$$
+\underbrace{\begin{bmatrix}1&1\\2&3\end{bmatrix}}_{M}=\underbrace{\begin{bmatrix}1&0\\2&1\end{bmatrix}}_{L}\underbrace{\begin{bmatrix}1&1\\0&1\end{bmatrix}}_{U}.
+$$
+
+(The letter $U$ means different things in LU and in the SVD.)
+
+**What can go wrong:** not every matrix has an eigendecomposition with real numbers. The quarter-turn $R$ has no real eigenvectors (Level 10). LU may need a row swap first, when a pivot is 0. The SVD always exists. Do not mix up singular values and eigenvalues: Ada's normal mode $A$ has $\det A=-3$ and a negative eigenvalue, but its singular values are positive, about $2.30$ and $1.30$.
+
+## Guided practice
+
+**Example A — the treasure in Ada's new rulers.** Where is Kit's treasure $(3,2)$ when measured with the square rulers $\hat{\mathbf e}_1=(0.8,0.6)$ and $\hat{\mathbf e}_2=(-0.6,0.8)$? With orthonormal rulers each coordinate is a single dot product, and no system of equations is needed. $c_1=\hat{\mathbf e}_1\cdot(3,2)=2.4+1.2=3.6$ and $c_2=\hat{\mathbf e}_2\cdot(3,2)=-1.8+1.6=-0.2$. Check: $3.6\,(0.8,0.6)-0.2\,(-0.6,0.8)=(2.88+0.12,\;2.16-0.16)=(3,2)$. Pythagoras still holds: $3.6^2+0.2^2=12.96+0.04=13=\lVert(3,2)\rVert^2$. With the slanted rulers you would have to solve a $2\times2$ system instead (Level 9).
+
+**Example B — LU solves the Bakery bills again and again.** Use $L$ and $U$ from the table to solve $M\mathbf x=\mathbf b$ in two easy passes. First solve $L\mathbf y=\mathbf b$ from the top down, then $U\mathbf x=\mathbf y$ from the bottom up. With Ada's £3 and John's £7: $y_1=3$, and $2y_1+y_2=7$ gives $y_2=1$. Then $c=y_2=1$, and $b+c=3$ gives $b=2$: a bun costs £2 and a cookie £1. On another day Ada pays £4 and John £10. No new row reduction is needed: $\mathbf y=(4,\;10-2\cdot4)=(4,2)$, so $c=2$ and $b=2$. Check: $2+2=4$ and $2\cdot2+3\cdot2=10$.
+
+## Exercises
+
+Try each one before opening the solutions. For curves, use the area inner product $\langle f,g\rangle=\int_0^1f(x)\,g(x)\,dx$; for arrows, use the ordinary dot product.
+
+### Warm-up
+
+1. Store $p(x)=2+x-x^2$ and $q(x)=1+3x^2$ as lists. Compute $p+q$, $3p$ and $p-2q$, both as curves and as lists.
+2. Write $M=\begin{bmatrix}3&-1\\2&5\end{bmatrix}$ as a combination of the four basis matrices $E_{11}=\begin{bmatrix}1&0\\0&0\end{bmatrix}$, $E_{12}$, $E_{21}$ and $E_{22}$, each with a single 1. What is the dimension of the space of $2\times2$ matrices? And of curves of degree at most 3?
+3. Write $3+x+2x^2$ as a combination of $1+x$, $1-x$ and $x^2$. Do these three curves form a basis of $P_2$?
+4. Compute $\langle1,1\rangle$, $\langle x,x\rangle$, $\langle1,x^2\rangle$ and $\langle x,x^2\rangle$.
+5. Is $x$ perpendicular to $3x-2$? What is the length $\lVert x\rVert$?
+6. Run Gram–Schmidt on Kit's skip $\mathbf s=(1,1)$ and step $\mathbf e=(1,0)$, in that order.
+7. Check that $Q=\begin{bmatrix}0.6&-0.8\\0.8&0.6\end{bmatrix}$ has $Q^{\mathsf T}Q=I$. Use this to solve $Q\mathbf x=(2,1)$ without row reduction.
+
+### Puddleton exercises
+
+Ada's second workbench has rulers along $\mathbf u_1=(3,4)$ and $\mathbf u_2=(5,0)$. Her screen shows curves for $0\le x\le1$. She also has two new screen modes: a squash $W=\begin{bmatrix}2&0\\0&\tfrac12\end{bmatrix}$, and stretch mode used twice, $S^2$.
+
+![Scene 4. Exercise set-up: Ada's second pair of rulers with Kit's treasure, curves on Ada's screen, and a circle going into two new screen modes. Every orange ? is a question below.](images/11-orthogonality-decompositions-exercise-bench.svg){fig-alt="Three panels. Left, exercises 8 to 10: a grid with Ada's rulers u1 = (3, 4) in blue and u2 = (5, 0) in orange and Kit's treasure chest at (3, 2); the unit rulers e1 and e2, the matrices Q and R, and the treasure's coordinates in the new rulers are orange question marks. Middle, exercises 11 and 12: Ada's screen for x from 0 to 1 shows the flat curve 1, the line x minus one half and a dashed bowl x squared minus c; the questions ask for c, whether x squared minus one third is perpendicular to x minus one half, and the third perpendicular curve. Right, exercises 13 and 14: a unit circle goes into W = rows (2, 0) and (0, one half) and into S squared = rows (5, 4) and (4, 5); the shapes that come out and their stretch numbers sigma 1 and sigma 2 are question marks. Kit says: find every question mark before you peek at the answers."}
+
+8. Run Gram–Schmidt on Ada's rulers $\mathbf u_1=(3,4)$ and $\mathbf u_2=(5,0)$. Give the shadow, the leftover and the unit rulers $\hat{\mathbf e}_1$ and $\hat{\mathbf e}_2$.
+9. Write $\begin{bmatrix}3&5\\4&0\end{bmatrix}=QR$ using your answer to Exercise 8, and check it by multiplying.
+10. Find Kit's treasure $(3,2)$ in the rulers of Exercise 8. Check your answer with Pythagoras.
+11. For which number $c$ is $x^2-c$ perpendicular to the flat curve $1$? Is $x^2-\tfrac13$ also perpendicular to $x-\tfrac12$?
+12. Finish Gram–Schmidt on $1$, $x$, $x^2$: subtract from $x^2$ its shadows on $1$ and on $x-\tfrac12$. Check that the result is perpendicular to both.
+13. What does the unit circle become in the squash mode $W$? Give $U$, $\Sigma$ and $V$, and the area of the new shape. What happens to the circle under the quarter-turn $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$, and what is its SVD?
+14. Stretch mode twice is $S^2=\begin{bmatrix}5&4\\4&5\end{bmatrix}$. Find its singular values without multiplying out a new SVD, describe the ellipse, and check with $\det S^2$.
+
+## Worked solutions and explanations
+
+1. The lists are $p\leftrightarrow(2,1,-1)$ and $q\leftrightarrow(1,0,3)$. $p+q=3+x+2x^2\leftrightarrow(3,1,2)$. $3p=6+3x-3x^2\leftrightarrow(6,3,-3)$. $p-2q=(2-2)+x+(-1-6)x^2=x-7x^2\leftrightarrow(0,1,-7)$. Check one value: at $x=1$, $p(1)-2q(1)=2-8=-6$, and $1-7=-6$.
+
+2. $M=3E_{11}-E_{12}+2E_{21}+5E_{22}$: each entry is the coefficient of the basis matrix with its 1 in that place. Four basis matrices give dimension 4. Curves of degree at most 3 have the basis $1,x,x^2,x^3$, so they have dimension 4 as well. Two spaces of the same dimension work alike, even when their members look different.
+
+3. $a(1+x)+b(1-x)+cx^2=(a+b)+(a-b)x+cx^2$. Matching gives $a+b=3$, $a-b=1$ and $c=2$, so $a=2$, $b=1$ and $c=2$. Check: $2+2x+1-x+2x^2=3+x+2x^2$. They do form a basis. Any target $t_0+t_1x+t_2x^2$ gives the unique answer $a=\tfrac{t_0+t_1}2$, $b=\tfrac{t_0-t_1}2$, $c=t_2$. Equivalently, the matrix with columns $(1,1,0)$, $(1,-1,0)$ and $(0,0,1)$ has determinant $-2\ne0$.
+
+4. Use $\int_0^1x^n\,dx=\frac1{n+1}$ on the product. $\langle1,1\rangle=\int_0^11\,dx=1$. $\langle x,x\rangle=\int_0^1x^2\,dx=\tfrac13$. $\langle1,x^2\rangle=\tfrac13$ as well. $\langle x,x^2\rangle=\int_0^1x^3\,dx=\tfrac14$. Different pairs can give the same number, because only the product curve matters.
+
+5. $\langle x,3x-2\rangle=\int_0^1(3x^2-2x)\,dx=3\cdot\tfrac13-2\cdot\tfrac12=1-1=0$, so yes, they are perpendicular. $\lVert x\rVert=\sqrt{\langle x,x\rangle}=\sqrt{1/3}\approx0.577$.
+
+6. $\mathbf w_1=(1,1)$. The shadow of $\mathbf e$ is $\tfrac{(1,0)\cdot(1,1)}{(1,1)\cdot(1,1)}(1,1)=\tfrac12(1,1)=(0.5,0.5)$. The leftover is $\mathbf w_2=(1,0)-(0.5,0.5)=(0.5,-0.5)$. Check: $(1,1)\cdot(0.5,-0.5)=0$. Normalise: $\hat{\mathbf e}_1=(1,1)/\sqrt2$, and since $\lVert\mathbf w_2\rVert=\sqrt{0.5}$, $\hat{\mathbf e}_2=(1,-1)/\sqrt2$. These are the two eigen-directions of stretch mode $S$ from Level 10, made unit length.
+
+7. The columns are $(0.6,0.8)$ and $(-0.8,0.6)$. Each has length $\sqrt{0.36+0.64}=1$, and their dot product is $-0.48+0.48=0$, so $Q^{\mathsf T}Q=I$. Hence $Q^{-1}=Q^{\mathsf T}$, and $\mathbf x=Q^{\mathsf T}(2,1)=(0.6\cdot2+0.8\cdot1,\;-0.8\cdot2+0.6\cdot1)=(2,-1)$. Check: $Q(2,-1)=(1.2+0.8,\;1.6-0.6)=(2,1)$.
+
+8. $\mathbf w_1=(3,4)$ with $\lVert\mathbf w_1\rVert=5$. The shadow of $\mathbf u_2$ is $\tfrac{(5,0)\cdot(3,4)}{25}(3,4)=\tfrac{15}{25}(3,4)=(1.8,2.4)$. The leftover is $\mathbf w_2=(5,0)-(1.8,2.4)=(3.2,-2.4)$, with length $\sqrt{10.24+5.76}=4$. Check: $(3,4)\cdot(3.2,-2.4)=9.6-9.6=0$. The unit rulers are $\hat{\mathbf e}_1=(0.6,0.8)$ and $\hat{\mathbf e}_2=(0.8,-0.6)$.
+
+9. The recipe numbers are dot products: $\hat{\mathbf e}_1\cdot\mathbf u_1=5$, $\hat{\mathbf e}_1\cdot\mathbf u_2=3$ and $\hat{\mathbf e}_2\cdot\mathbf u_2=4$. So $Q=\begin{bmatrix}0.6&0.8\\0.8&-0.6\end{bmatrix}$ and $R=\begin{bmatrix}5&3\\0&4\end{bmatrix}$. Check the first column: $5\,(0.6,0.8)=(3,4)$. Check the second: $3\,(0.6,0.8)+4\,(0.8,-0.6)=(1.8+3.2,\;2.4-2.4)=(5,0)$. Here $\det Q=-1$, so this $Q$ is a turn combined with a mirror flip. It is still orthogonal.
+
+10. $c_1=\hat{\mathbf e}_1\cdot(3,2)=1.8+1.6=3.4$ and $c_2=\hat{\mathbf e}_2\cdot(3,2)=2.4-1.2=1.2$. Check: $3.4\,(0.6,0.8)+1.2\,(0.8,-0.6)=(2.04+0.96,\;2.72-0.72)=(3,2)$. Pythagoras: $3.4^2+1.2^2=11.56+1.44=13=\lVert(3,2)\rVert^2$, the same as in Example A. The treasure's distance from Home does not depend on which square rulers you use.
+
+11. $\langle1,x^2-c\rangle=\tfrac13-c$, which is 0 when $c=\tfrac13$. For the second question, $\langle x^2-\tfrac13,\,x-\tfrac12\rangle=\langle x^2,x\rangle-\tfrac12\langle x^2,1\rangle-\tfrac13\langle1,x\rangle+\tfrac16\langle1,1\rangle=\tfrac14-\tfrac16-\tfrac16+\tfrac16=\tfrac1{12}$. That is not 0, so the answer is no, and one more Gram–Schmidt step is needed (Exercise 12).
+
+12. The shadow on $1$ has coefficient $\tfrac{\langle x^2,1\rangle}{\langle1,1\rangle}=\tfrac{1/3}{1}=\tfrac13$. The shadow on $x-\tfrac12$ has coefficient $\tfrac{\langle x^2,\,x-1/2\rangle}{\langle x-1/2,\,x-1/2\rangle}=\tfrac{1/4-1/6}{1/12}=\tfrac{1/12}{1/12}=1$. The leftover is $x^2-\tfrac13-(x-\tfrac12)=x^2-x+\tfrac16$. Check: $\langle1,\,x^2-x+\tfrac16\rangle=\tfrac13-\tfrac12+\tfrac16=0$ and $\langle x,\,x^2-x+\tfrac16\rangle=\tfrac14-\tfrac13+\tfrac1{12}=0$. Being perpendicular to both $1$ and $x$, it is also perpendicular to $x-\tfrac12$. Dividing by the lengths gives the unit curves $1$, $\sqrt{12}\,(x-\tfrac12)$ and $\sqrt{180}\,(x^2-x+\tfrac16)$.
+
+13. $W$ is already diagonal with positive entries, so its SVD is $U=V=I$ and $\Sigma=W$: no turns, just a stretch by 2 to the east and a squash by $\tfrac12$ to the north. The circle becomes a flat ellipse with half-axes 2 and $\tfrac12$. Its area is $\pi\cdot2\cdot\tfrac12=\pi$, the same as before, since $\det W=1$. The quarter-turn $R$ keeps every length, so the circle stays a circle that has only been turned. Its SVD is $U=R$, $\Sigma=I$ and $V=I$, and both singular values are 1.
+
+14. $S^2$ has the same eigenvectors as $S$, and each eigenvalue is squared: $S^2(1,1)=(9,9)$ and $S^2(-1,1)=(-1,1)$. So $S^2=U\begin{bmatrix}9&0\\0&1\end{bmatrix}V^{\mathsf T}$, with the same $45^\circ$ turns as in Section 4, and the singular values are 9 and 1. The circle becomes a thin ellipse with half-axis 9 along $(1,1)$ and 1 along $(-1,1)$. Check: its area is $9\pi$, and $\det S^2=25-16=9=\det S\cdot\det S=3\cdot3$.
+
+**Bridge to Level 12:** you can now find the shadow of a vector on a whole plane and build perpendicular rulers for it. Level 12 puts this to work. The best line through John's boiler log is a projection, moving drawings on Ada's wall is a matrix product, and counting walks and balancing a chemical reaction use matrix powers and null spaces.
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §6.3 Abstract vector spaces, §6.4 Abstract inner product spaces, §6.5 Gram–Schmidt orthogonalization and §6.6 Matrix decompositions. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 12](12-applications.qmd)

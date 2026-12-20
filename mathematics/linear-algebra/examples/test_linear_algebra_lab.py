@@ -1,49 +1,61 @@
 import unittest
-from math import isclose
-from linear_algebra_lab import (transform,add,dot,matrix_vector,determinant2,
-    eliminate_example,projection,gaussian_fit_constant,transition,
-    matrix_product,square,norm_squared,rotate90,gram_schmidt_second)
+from fractions import Fraction
 
-class MathematicsProofChecks(unittest.TestCase):
-    def test_linear_map_and_basis(self):
-        self.assertEqual(transform(3,2),(8,1))
-        self.assertEqual(matrix_vector(((2,1),(1,-1)),(3,2)),(8,1))
-        assert transform(3,2)==add(tuple(3*x for x in transform(1,0)),
-                                  tuple(2*x for x in transform(0,1)))
+from linear_algebra_lab import (ORDERS, PRICES, QUARTER_TURN, SCREEN, STRETCH, WEATHER,
+                                add, determinant2, dot, inverse2, matrix_product,
+                                matrix_vector, scale, stationary2)
 
-    def test_vectors(self):
-        self.assertEqual(add((3,2),(-1,4)),(2,6))
-        self.assertEqual(dot((3,1),(1,-3)),0)
-        self.assertEqual(projection((3,4),(1,0)),(3.0,0.0))
-        self.assertEqual(gram_schmidt_second((1,0),(1,1)),(0.,1.))
 
-    def test_matrix_computations(self):
-        self.assertEqual(eliminate_example(),(1,6))
-        self.assertEqual(determinant2(((2,1),(1,-1))),-3)
-        self.assertEqual(determinant2(((1,2),(2,4))),0)
-        A=((2,0),(0,1));B=((0,1),(1,0))
-        self.assertEqual(matrix_product(B,A),((0,1),(2,0)))
-        self.assertNotEqual(matrix_product(A,B),matrix_product(B,A))
+class StoryNumbers(unittest.TestCase):
+    def test_treasure_is_two_skips_and_a_step(self):
+        self.assertEqual(add(scale(2, (1, 1)), (1, 0)), (3, 2))
 
-    def test_geometry_and_least_squares(self):
-        self.assertEqual(rotate90((3,2)),(-2,3))
-        self.assertEqual(gaussian_fit_constant([1,2,3]),2)
-        self.assertEqual(norm_squared((3,2)),norm_squared((-2,3)))
+    def test_perpendicular_arrows_have_zero_dot_product(self):
+        self.assertEqual(dot((3, 2), (-2, 3)), 0)
 
-    def test_graph_two_step_walks(self):
-        A=((0,1,1),(0,0,1),(0,0,0))
-        self.assertEqual(square(A)[0][2],1)
+    def test_screen_shows_the_swipe_as_a_combination_of_its_columns(self):
+        self.assertEqual(matrix_vector(SCREEN, (3, 2)), (8, 1))
+        self.assertEqual(add(scale(3, (2, 1)), scale(2, (1, -1))), (8, 1))
 
-    def test_markov(self):
-        result=transition(((.9,.5),(.1,.5)),(.8,.2))
-        self.assertTrue(isclose(result[0],.82))
-        self.assertTrue(isclose(sum(result),1))
+    def test_undo_machine_reverses_the_screen(self):
+        self.assertEqual(determinant2(SCREEN), -3)
+        undo = inverse2(SCREEN)
+        self.assertEqual(undo, ((Fraction(1, 3), Fraction(1, 3)), (Fraction(1, 3), Fraction(-2, 3))))
+        self.assertEqual(matrix_vector(undo, (8, 1)), (3, 2))
 
-    def test_quantum_amplitude_norm(self):
-        self.assertTrue(isclose(norm_squared((.6,.8)),1))
-        X=((0,1),(1,0))
-        self.assertEqual(matrix_vector(X,(1,0)),(0,1))
-        self.assertEqual(matrix_vector(X,matrix_vector(X,(1,0))),(1,0))
+    def test_squashing_machine_has_no_inverse(self):
+        with self.assertRaises(ValueError):
+            inverse2(((1, 2), (2, 4)))
 
-if __name__=="__main__":
+    def test_bakery_orders_cost_the_receipts(self):
+        self.assertEqual(matrix_vector(ORDERS, PRICES), (10, 6, 8))
+        self.assertEqual(matrix_vector(((2, 3), (1, 1)), PRICES[:2]), (7, 3))
+
+    def test_rosas_receipt_adds_no_new_fact(self):
+        john, ada, rosa = ORDERS
+        self.assertEqual(tuple(3 * a - j for a, j in zip(ada, john)), rosa)
+        self.assertEqual(matrix_vector(((0, 1, 1),), PRICES), (4,))  # Kit's receipt pins the prices
+
+    def test_machine_order_matters(self):
+        self.assertNotEqual(matrix_product(QUARTER_TURN, SCREEN), matrix_product(SCREEN, QUARTER_TURN))
+
+    def test_stretch_mode_keeps_two_directions(self):
+        self.assertEqual(matrix_vector(STRETCH, (1, 1)), (3, 3))
+        self.assertEqual(matrix_vector(STRETCH, (1, -1)), (1, -1))
+
+    def test_quarter_turn_keeps_length(self):
+        turned = matrix_vector(QUARTER_TURN, (3, 2))
+        self.assertEqual(turned, (-2, 3))
+        self.assertEqual(dot(turned, turned), dot((3, 2), (3, 2)))
+
+    def test_weather_settles_at_five_sevenths_rain(self):
+        tomorrow = matrix_vector(WEATHER, (1, 0))
+        self.assertEqual(tomorrow, (Fraction(4, 5), Fraction(1, 5)))
+        self.assertEqual(matrix_vector(WEATHER, tomorrow), (Fraction(37, 50), Fraction(13, 50)))
+        settled = stationary2(WEATHER)
+        self.assertEqual(settled, (Fraction(5, 7), Fraction(2, 7)))
+        self.assertEqual(matrix_vector(WEATHER, settled), settled)
+
+
+if __name__ == "__main__":
     unittest.main()

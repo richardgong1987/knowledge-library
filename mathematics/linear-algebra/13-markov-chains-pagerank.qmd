@@ -1,0 +1,211 @@
+---
+title: "Level 13 — Probability Vectors, Markov Chains and PageRank"
+description: "Linear algebra course, Level 13: probability vectors, the Puddleton weather as a Markov chain, the long-run weather as an eigenvector with eigenvalue 1, and Google's PageRank as a random surfer on Ada's web shop, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](12-applications.qmd) · [Next level](14-quantum-mechanics.qmd)
+
+## Learning objective
+
+It rains a lot in Puddleton. Kit asks: if it rains today, how likely is rain tomorrow, and on an ordinary day a year from now? By the end of this level you can store chances in a **probability vector** and move them one day forward with a **transition matrix**. You can find the **long-run** chances as an eigenvector with eigenvalue 1. Then you can use the same idea to rank the pages of Ada's web shop the way Google's **PageRank** does.
+
+## 1. A probability vector: chances that fill exactly one bar
+
+Dr Rosa pins a weather board outside the Clinic. Each morning it shows two numbers: the chance of rain and the chance of sun. The two numbers form a vector, and Rosa draws it as one bar split into a blue part (rain) and an orange part (sun).
+
+![Scene 1. A probability vector is one full bar: no negative parts, and the parts add up to exactly 1. Ada's weather matrix $M$ has one such bar per column: after rain $(0.8,0.2)$, after sun $(0.5,0.5)$. A rainy today, $(1,0)$, becomes $(0.8,0.2)$ tomorrow.](images/13-markov-chains-pagerank-weather-chain.svg){fig-alt="Kit asks whether it will rain tomorrow if it rains today. In the middle a rain cloud and a sun are joined by arrows: rain stays rain 0.8, rain to sun 0.2, sun to rain 0.5, sun stays sun 0.5. Below, Ada's matrix M has columns from rain and from sun and rows to rain and to sun, with entries 0.8, 0.5, 0.2, 0.5, and each column is drawn as a full bar that adds up to 1. On the right, Dr Rosa checks three bars: (0.8, 0.2) is a probability vector, (0.5, 0.6) overflows to 1.1, and (1.2, -0.2) has a negative part. At the bottom, M times (1, 0) gives (0.8, 0.2): rain today, 80 percent rain tomorrow."}
+
+$$
+\mathbf p=\begin{bmatrix}p_{\text{rain}}\\ p_{\text{sun}}\end{bmatrix},\qquad p_{\text{rain}}\ge 0,\quad p_{\text{sun}}\ge 0,\quad p_{\text{rain}}+p_{\text{sun}}=1
+$$
+
+**Every symbol explained:** $\mathbf p$ is a **probability vector**, also called a probability distribution. Each entry is the chance of one outcome: $p_{\text{rain}}$ for a rainy day and $p_{\text{sun}}$ for a sunny day. The rules say that no chance is negative and that together the chances cover everything that can happen, exactly once.
+
+**Substitute real numbers:** if it is raining today, the board reads $\mathbf p_0=(1,0)$. Tomorrow's board reads $\mathbf p_1=(0.8,0.2)$. Both entries are at least 0, and $0.8+0.2=1$, so it is one full bar: 80% blue and 20% orange.
+
+**Why it works:** exactly one outcome happens, so the chances must share out 100%, with nothing left over and nothing missing. With more outcomes the rules are the same. In the Bayes course, the traffic split across Ada's three web servers, $(0.5,0.3,0.2)$, is a probability vector in $\mathbb R^3$ ([Bayes Level 6](../bayes-theorem/06-multiple-hypotheses.qmd)). Every Bayes update turns one probability vector into another.
+
+**What can go wrong:** $(0.5,0.6)$ adds up to $1.1$, so it promises more than everything. $(1.2,-0.2)$ adds up to 1 but has a negative chance. Neither is a probability vector. Probability vectors also do not form a subspace (Level 7): adding two of them gives entries that sum to 2.
+
+## 2. A Markov chain: one matrix moves the chances one day forward
+
+Ada has kept a weather diary for years. After a rainy day, the next day was rainy 8 times in 10 and sunny 2 times in 10. After a sunny day it was rainy 5 times in 10 and sunny 5 times in 10. Tomorrow depends only on today, not on last week; a process like that is a **Markov chain**. Ada writes the four chances into a matrix with one column for each kind of today (Scene 1).
+
+$$
+\mathbf p_{k+1}=M\,\mathbf p_k,\qquad
+M=\begin{bmatrix}0.8&0.5\\0.2&0.5\end{bmatrix}
+$$
+
+**Every symbol explained:** $\mathbf p_k$ is the probability vector for day $k$, where day 0 is today. $M$ is the **transition matrix**. Column 1 means "if today is rainy" and column 2 means "if today is sunny". Row 1 means "tomorrow is rainy" and row 2 means "tomorrow is sunny". So the entry in row $i$, column $j$ is the conditional probability $P(\text{tomorrow is } i\mid\text{today is } j)$ ([Bayes Level 2](../bayes-theorem/02-conditional-probability.qmd)). Each column is itself a probability vector and adds up to 1. A matrix like that is called **column-stochastic**.
+
+**Substitute real numbers:** rainy today means $\mathbf p_0=(1,0)$, and
+
+$$
+\mathbf p_1=\begin{bmatrix}0.8&0.5\\0.2&0.5\end{bmatrix}\begin{bmatrix}1\\0\end{bmatrix}=\begin{bmatrix}0.8\\0.2\end{bmatrix},\qquad
+\mathbf p_2=\begin{bmatrix}0.8&0.5\\0.2&0.5\end{bmatrix}\begin{bmatrix}0.8\\0.2\end{bmatrix}=\begin{bmatrix}0.64+0.10\\0.16+0.10\end{bmatrix}=\begin{bmatrix}0.74\\0.26\end{bmatrix}.
+$$
+
+Two days after rain, the chance of rain is 74%.
+
+**Why it works:** the matrix–vector product of Level 3 is the law of total probability ([Bayes Level 4](../bayes-theorem/04-total-probability.qmd)). Rain on day 2 can happen in two ways: rain on day 1 and then rain ($0.8\times0.8=0.64$), or sun on day 1 and then rain ($0.2\times0.5=0.10$). Row 1 of $M$ times $\mathbf p_1$ adds exactly these two paths. Because every column adds up to 1, the entries of $M\mathbf p$ also add up to 1, so $M$ always turns a probability vector into a probability vector. Doing the step $k$ times gives $\mathbf p_k=M^k\mathbf p_0$.
+
+**What can go wrong:** many books write the chances as a row and make the *rows* of the matrix add up to 1. Both ways work, but do not mix them. Here the rule is **column = today, row = tomorrow**.
+
+## 3. The long run: the weather that one more day leaves alone
+
+Kit keeps pressing "next day" on her tablet. Whether she starts from a rainy day or a sunny day, the bars settle at the same split.
+
+![Scene 2. Press "next day" again and again. From a rainy start the chance of rain goes 1, 0.8, 0.74, 0.722, …; from a sunny start it goes 0, 0.5, 0.65, 0.695, …. Both close in on the green line at $5/7\approx0.714$, the rain share of the eigenvector of $M$ with eigenvalue 1. The gap shrinks to 30% each day.](images/13-markov-chains-pagerank-long-run-bars.svg){fig-alt="Two rows of probability bars for days 0 to 5. Top row, starting rainy: the blue rain part is 1, 0.8, 0.74, 0.722, 0.717 and 0.715. Bottom row, starting sunny: 0, 0.5, 0.65, 0.695, 0.709 and 0.713. A green dashed line at 5/7, about 0.714, runs across both rows, and both rows close in on it. Kit presses next day on her tablet. Two notes say M s = s, so the long-run bar is an eigenvector with eigenvalue 1 from Level 10, and the gap to 5/7 is multiplied by 0.3 each day: 0.086, 0.026, 0.008. The result line reads: about 261 rainy days in a year."}
+
+$$
+M\mathbf s=\mathbf s,\qquad \mathbf s=\begin{bmatrix}5/7\\2/7\end{bmatrix}\approx\begin{bmatrix}0.714\\0.286\end{bmatrix}
+$$
+
+**Every symbol explained:** $\mathbf s$ is the **stationary distribution**, the probability vector that one more day does not change. In the language of Level 10, $\mathbf s$ is an eigenvector of $M$ with eigenvalue $\lambda=1$, scaled so that its entries add up to 1.
+
+**Substitute real numbers:** solve $(M-I)\mathbf s=\mathbf 0$. The first row says $-0.2\,s_{\text{rain}}+0.5\,s_{\text{sun}}=0$, so $s_{\text{rain}}=2.5\,s_{\text{sun}}$. Together with $s_{\text{rain}}+s_{\text{sun}}=1$ this gives $3.5\,s_{\text{sun}}=1$, so $s_{\text{sun}}=2/7$ and $s_{\text{rain}}=5/7$. Check: $0.8\cdot\tfrac57+0.5\cdot\tfrac27=\tfrac{4+1}{7}=\tfrac57$. In a 365-day year that is about $365\times\tfrac57\approx261$ rainy days.
+
+**Why it works:** $M$ has two eigenvalues, $1$ and $0.3$. Their sum is the trace, $0.8+0.5=1.3$, and their product is the determinant, $0.40-0.10=0.30$. The eigenvalue $0.3$ belongs to the eigenvector $(1,-1)$, whose entries add up to 0. A rainy start splits as $(1,0)=\mathbf s+\tfrac27(1,-1)$, so after $k$ days
+
+$$
+\mathbf p_k=\mathbf s+\tfrac27\,(0.3)^k\begin{bmatrix}1\\-1\end{bmatrix}.
+$$
+
+The $\mathbf s$ part never changes, and the $(1,-1)$ part shrinks to 30% each day: $0.086$, $0.026$, $0.008$, and so on. That is why the bars in Scene 2 close in so fast. You can also see the balance directly. In the long run rain turns into sun on $\tfrac57\times0.2=\tfrac17$ of all days, and sun turns into rain on $\tfrac27\times0.5=\tfrac17$ of all days, so the two flows cancel.
+
+**What can go wrong:** not every chain settles. If sun always followed rain and rain always followed sun, the matrix would be $\begin{bmatrix}0&1\\1&0\end{bmatrix}$, and $(1,0)\to(0,1)\to(1,0)$ would flip forever. Its second eigenvalue is $-1$, which never shrinks. A chain with a **trap**, a state you can enter but never leave, ends with all the probability in the trap. And remember to rescale: $(5,2)$ is also an eigenvector, but it only becomes a probability vector after dividing by $5+2=7$.
+
+## 4. PageRank: a random surfer ranks Ada's web shop
+
+Ada's web shop has four pages: **Home**, **Shop**, **Blog** and **Help**. Home links to Shop and Blog. Shop links to Home. Blog links to Shop and Help. Help links to Home. Kit plays the **random surfer**: on every page she clicks one of its links at random. The share of her time spent on a page is that page's rank.
+
+Without any extra rule, the surfer is a Markov chain on four pages. Column $j$ of the **link matrix** $L$ shares page $j$'s visitors equally among its links. In the order Home, Shop, Blog, Help:
+
+$$
+L=\begin{bmatrix}0&1&0&1\\ \tfrac12&0&\tfrac12&0\\ \tfrac12&0&0&0\\ 0&0&\tfrac12&0\end{bmatrix},\qquad L\mathbf r=\mathbf r\ \text{ gives }\ \mathbf r=(0.4,\;0.3,\;0.2,\;0.1).
+$$
+
+Read the ranks as votes. Home gets all of Shop's $0.3$, because Shop has only one link, plus all of Help's $0.1$: that makes $0.4$. Shop gets half of Home's $0.4$ plus half of Blog's $0.2$: that makes $0.3$. Blog gets half of Home's $0.4$, which is $0.2$, and Help gets half of Blog's $0.2$, which is $0.1$.
+
+Real surfers get bored, and real webs have dead ends and traps. So in the real PageRank, the surfer follows a link only with probability $\alpha$; otherwise she jumps to a random page.
+
+![Scene 3. Ada's four pages and their links. Kit, the random surfer, clicks a random link 85% of the time and jumps to a random page 15% of the time. The bars are the share of her time on each page: without jumps $0.4, 0.3, 0.2, 0.1$; with damping $\alpha=0.85$, $0.387, 0.288, 0.202, 0.123$. Home ranks first because the pages that link to it give it their whole vote.](images/13-markov-chains-pagerank-web-surfer.svg){fig-alt="Four web page cards for Ada's shop: Home, Shop, Blog and Help, joined by link arrows: Home to Shop, Home to Blog, Shop to Home, Blog to Shop, Blog to Help, Help to Home. Kit holds her tablet and says she clicks a random link. A die marked 15 percent stands for a jump to a random page. On the right, a bar chart of ranks per page compares no damping, 0.4, 0.3, 0.2 and 0.1, with damping 0.85, 0.387, 0.288, 0.202 and 0.123, with the damped bars in green. Two notes say Home gets all of Shop's 0.3 plus all of Help's 0.1, and Shop gets half of Home's 0.4 plus half of Blog's 0.2. The result line says Home ranks first, then Shop, Blog and Help."}
+
+$$
+\mathbf r=\alpha\,L\,\mathbf r+\frac{1-\alpha}{n}\,\mathbf 1
+$$
+
+**Every symbol explained:** $\mathbf r$ is the **PageRank vector**. It is a probability vector with one entry per page: the long-run share of the surfer's time on that page. $L\mathbf r$ is the surfer's time flowing along links. $\alpha$ (alpha) is the **damping factor**, the chance of clicking a link, here $\alpha=0.85$. So $1-\alpha=0.15$ is the chance of a random jump. $n=4$ is the number of pages, and $\mathbf 1=(1,1,1,1)$, so random jumps give every page an equal $\tfrac{0.15}{4}=0.0375$. The equation says that $\mathbf r$ is the stationary distribution of the **Google matrix** $G=\alpha L+\tfrac{1-\alpha}{n}J$, where $J$ is the $4\times4$ matrix of ones: $G\mathbf r=\mathbf r$.
+
+**Substitute real numbers:** page by page, each rank is $0.0375$ plus $0.85$ times the votes coming in:
+
+$$
+\begin{aligned}
+r_{\text{Home}}&=0.0375+0.85\,\big(r_{\text{Shop}}+r_{\text{Help}}\big), &
+r_{\text{Shop}}&=0.0375+0.85\,\big(\tfrac12r_{\text{Home}}+\tfrac12r_{\text{Blog}}\big),\\
+r_{\text{Blog}}&=0.0375+0.85\,\big(\tfrac12r_{\text{Home}}\big), &
+r_{\text{Help}}&=0.0375+0.85\,\big(\tfrac12r_{\text{Blog}}\big).
+\end{aligned}
+$$
+
+Solving these four equations gives $\mathbf r\approx(0.387,\;0.288,\;0.202,\;0.123)$. Check Blog: $0.0375+0.425\times0.387=0.202$. The order is the same as without damping. Damping pulls every rank a little towards $\tfrac14$.
+
+**Why it works:** a page ranks high when many pages link to it, *and* those pages rank high themselves, *and* they do not split their vote among many other links. Home and Shop both have two incoming links, but Home's come from pages that give it their whole vote. The jumps guarantee a single answer: every entry of $G$ is positive, so the surfer can get from any page to any page. A theorem of Perron and Frobenius then says there is exactly one stationary probability vector, and pressing "next" again and again (Guided practice B) always reaches it.
+
+**What can go wrong:** without damping, two pages that link only to each other trap all the rank, and a page with no outgoing links gives $L$ a column of zeros, so rank leaks away. (Google treats such a page as if it linked to every page.) Damping fixes both problems, but it adds a setting: change $\alpha$ and the numbers change.
+
+## Guided practice
+
+**Example A — two days at once.** Instead of stepping twice, square the matrix:
+
+$$
+M^2=\begin{bmatrix}0.8&0.5\\0.2&0.5\end{bmatrix}\begin{bmatrix}0.8&0.5\\0.2&0.5\end{bmatrix}=\begin{bmatrix}0.64+0.10&0.40+0.25\\0.16+0.10&0.10+0.25\end{bmatrix}=\begin{bmatrix}0.74&0.65\\0.26&0.35\end{bmatrix}.
+$$
+
+Column 1 is the weather two days after rain, $(0.74,0.26)$, the same as $\mathbf p_2$ in Section 2. Column 2 is the weather two days after sun, $(0.65,0.35)$. Check: both columns still add up to 1, so $M^2$ is again a transition matrix, the one for "two days later".
+
+**Example B — PageRank by pressing "next".** Google cannot solve billions of equations directly. Instead it starts with equal ranks and applies $\mathbf r\mapsto 0.85\,L\mathbf r+0.0375\,\mathbf 1$ again and again. This method is called **power iteration**.
+
+- Step 0: $\mathbf r_0=(0.25,0.25,0.25,0.25)$.
+- Votes: $L\mathbf r_0=(0.25+0.25,\;0.125+0.125,\;0.125,\;0.125)=(0.5,\,0.25,\,0.125,\,0.125)$.
+- Step 1: $\mathbf r_1=0.85\,(0.5,0.25,0.125,0.125)+0.0375=(0.4625,\,0.25,\,0.14375,\,0.14375)$.
+- Step 2: $L\mathbf r_1=(0.39375,\,0.303125,\,0.23125,\,0.071875)$, so $\mathbf r_2\approx(0.372,\,0.295,\,0.234,\,0.099)$.
+
+| step | Home | Shop | Blog | Help |
+|---|---|---|---|---|
+| 0 | 0.250 | 0.250 | 0.250 | 0.250 |
+| 1 | 0.463 | 0.250 | 0.144 | 0.144 |
+| 2 | 0.372 | 0.295 | 0.234 | 0.099 |
+| 10 | 0.387 | 0.288 | 0.202 | 0.123 |
+| exact | 0.387 | 0.288 | 0.202 | 0.123 |
+
+Check: every row adds up to 1, apart from rounding in the last digit, as a probability vector must. The rows wobble, but each step shrinks the total error (the four gaps to the exact ranks, added up) to at most 85% of what it was. The jump part $0.0375\,\mathbf 1$ is the same for every guess, so only the link part $0.85\,L$ acts on the error.
+
+## Exercises
+
+Try each one before opening the solutions. Keep fractions exact where you can, then round to three decimals.
+
+### Warm-up
+
+1. Which of these are probability vectors? (a) $(0.3,0.7)$ (b) $(0.5,0.6)$ (c) $(1.2,-0.2)$ (d) $(\tfrac14,\tfrac14,\tfrac12)$ (e) $(0,1)$.
+2. Fill in the missing entry so that each one is a probability vector: $(0.15,\;?,\;0.6)$ and $(\tfrac13,\;\tfrac16,\;?)$.
+3. Which matrices are column-stochastic? $A=\begin{bmatrix}0.9&0.4\\0.1&0.6\end{bmatrix}$, $B=\begin{bmatrix}0.7&0.7\\0.3&0.2\end{bmatrix}$, $C=\begin{bmatrix}0.6&0.3\\0.4&0.7\end{bmatrix}$, $D=\begin{bmatrix}1.1&0\\-0.1&1\end{bmatrix}$.
+4. With the weather matrix $M$, compute $M(0.5,0.5)$ and $M(0,1)$.
+5. Find the stationary distribution of $N=\begin{bmatrix}0.9&0.3\\0.1&0.7\end{bmatrix}$.
+6. Check that $M(5,2)=(5,2)$ and $M(1,-1)=0.3\,(1,-1)$. Then find the number $c$ with $(1,0)=\mathbf s+c\,(1,-1)$, where $\mathbf s=(\tfrac57,\tfrac27)$.
+7. Three pages: A links to B and C, B links to A, C links to A. Write the link matrix and find the ranks without damping.
+
+### Puddleton exercises
+
+The weather matrix is $M$ from Section 2: rain stays rain 0.8, rain turns to sun 0.2, sun turns to rain 0.5, sun stays sun 0.5. The damping factor is $\alpha=0.85$ unless a question says otherwise.
+
+![Scene 4. Exercise set-up: Monday's sunny calendar, the radio's 60% forecast, Ada's summer diary, Kit's three-page treasure site, and Ada's two-page test site. Every orange "?" is a question below.](images/13-markov-chains-pagerank-exercise-setup.svg){fig-alt="Five panels of givens with orange question marks. A calendar shows a sun on Monday and question marks on Tuesday and Wednesday. A radio says 60 percent rain today, and John asks about Saturday with a question mark. Ada's summer diary shows rain staying rain 0.6 and sun staying sun 0.9, with the long-run share of rain marked by a question mark. Kit's three-page treasure site has pages Map, Clues and Prize with links Map to Clues, Map to Prize, Clues to Map and Prize to Clues, and three empty rank bars with question marks. Ada's test site has Home and Shop linking to each other, a surfer starting on Home, and question marks for where the surfer is after 1, 2 and 3 clicks."}
+
+8. Monday is sunny. Find the chance of rain on Tuesday and on Wednesday.
+9. On Friday morning the radio says "60% chance of rain today". What is the chance of rain on Saturday? John takes his umbrella whenever rain is more likely than not. Does he take it on Saturday?
+10. In the long run, how many rainy days does Puddleton have in a 365-day year? On about how many days a year does a sunny day turn into a rainy one?
+11. Today is rainy. After how many days is the chance of rain within $0.001$ of $5/7$? Use $\mathbf p_k=\mathbf s+\tfrac27(0.3)^k(1,-1)$.
+12. In summer Ada's diary changes: rain stays rain with chance 0.6, and sun stays sun with chance 0.9. Write the summer matrix and find the long-run share of rainy summer days.
+13. Kit builds a three-page website about her treasure hunt. Map links to Clues and Prize, Clues links to Map, and Prize links to Clues. Write the link matrix and find the ranks without damping.
+14. Ada's test site has two pages that link only to each other, Home and Shop. A surfer starts on Home. (a) Without damping, where is the surfer after 1, 2 and 3 clicks? Does the distribution settle? (b) With $\alpha=0.85$, take two steps from $(1,0)$ and find the long-run ranks.
+15. Ada adds one link to her four-page shop: Shop now links to Home **and** Help. Find the new ranks without damping. Which page moves up, and why does Home go down?
+
+## Worked solutions and explanations
+
+1. Check the two rules: no negative entry, and a sum of exactly 1. (a) Yes: $0.3+0.7=1$. (b) No: $0.5+0.6=1.1$. (c) No: $-0.2$ is negative, even though the sum is 1. (d) Yes: $\tfrac14+\tfrac14+\tfrac12=1$. (e) Yes: a sure outcome is a probability vector too.
+
+2. Subtract the known entries from 1. $1-0.15-0.6=0.25$, so the vector is $(0.15,0.25,0.6)$. $1-\tfrac13-\tfrac16=\tfrac66-\tfrac26-\tfrac16=\tfrac36=\tfrac12$, so the vector is $(\tfrac13,\tfrac16,\tfrac12)$.
+
+3. Every column must be a probability vector. $A$: $0.9+0.1=1$ and $0.4+0.6=1$, so yes. $B$: the second column gives $0.7+0.2=0.9$, so no. $C$: $0.6+0.4=1$ and $0.3+0.7=1$, so yes. $D$: the columns add up to 1, but $-0.1$ is negative, so no.
+
+4. $M(0.5,0.5)=(0.8\cdot0.5+0.5\cdot0.5,\;0.2\cdot0.5+0.5\cdot0.5)=(0.65,0.35)$. $M(0,1)=(0.5,0.5)$, which is the second column. Multiplying by a basis vector picks out a column (Level 3): "sunny today" reads off the "from sun" column.
+
+5. Solve $(N-I)\mathbf s=\mathbf 0$. The first row is $-0.1\,s_1+0.3\,s_2=0$, so $s_1=3s_2$. Then $3s_2+s_2=1$ gives $s_2=\tfrac14$, so $\mathbf s=(\tfrac34,\tfrac14)$. Check: $0.9\cdot0.75+0.3\cdot0.25=0.675+0.075=0.75$.
+
+6. $M(5,2)=(4+1,\;1+1)=(5,2)$: eigenvalue 1. $M(1,-1)=(0.8-0.5,\;0.2-0.5)=(0.3,-0.3)=0.3\,(1,-1)$: eigenvalue $0.3$. For $c$, compare second entries: $0=\tfrac27-c$, so $c=\tfrac27$. Check the first entry: $\tfrac57+\tfrac27=1$.
+
+7. In the order A, B, C, the columns are A: $(0,\tfrac12,\tfrac12)$, B: $(1,0,0)$, C: $(1,0,0)$, so
+$L=\begin{bmatrix}0&1&1\\ \tfrac12&0&0\\ \tfrac12&0&0\end{bmatrix}$. The vote equations are $r_A=r_B+r_C$, $r_B=\tfrac12r_A$ and $r_C=\tfrac12r_A$. Then $r_A+\tfrac12r_A+\tfrac12r_A=1$ gives $r_A=\tfrac12$, so $\mathbf r=(\tfrac12,\tfrac14,\tfrac14)$. Check: $r_B+r_C=\tfrac12=r_A$.
+
+8. Start from $\mathbf p_0=(0,1)$. Tuesday: $M\mathbf p_0=(0.5,0.5)$, so a 50% chance of rain. Wednesday: $M(0.5,0.5)=(0.65,0.35)$, so 65%. After only two days the chance is already close to the long-run $71.4\%$.
+
+9. $M(0.6,0.4)=(0.8\cdot0.6+0.5\cdot0.4,\;0.2\cdot0.6+0.5\cdot0.4)=(0.48+0.20,\;0.12+0.20)=(0.68,0.32)$. The chance of rain on Saturday is 68%. That is more than 50%, so John takes his umbrella.
+
+10. Rainy days: $365\times\tfrac57\approx260.7$, so about 261. A sun-to-rain switch needs a sunny day (chance $\tfrac27$) followed by rain (chance $0.5$): $365\times\tfrac27\times0.5=\tfrac{365}{7}\approx52.1$, so about 52 days. Check the balance: rain-to-sun switches happen on $365\times\tfrac57\times0.2=\tfrac{365}{7}$ days too.
+
+11. The gap is $\tfrac27(0.3)^k$. For $k=4$: $\tfrac27\times0.0081\approx0.00231$, too big. For $k=5$: $\tfrac27\times0.00243\approx0.00069$, below $0.001$. So it takes 5 days. Check: $\mathbf p_5=(0.71498,0.28502)$ and $0.71498-0.714286\approx0.00069$.
+
+12. Column "from rain" is $(0.6,0.4)$ and column "from sun" is $(0.1,0.9)$, so $M_{\text{summer}}=\begin{bmatrix}0.6&0.1\\0.4&0.9\end{bmatrix}$. The first row of $(M_{\text{summer}}-I)\mathbf s=\mathbf 0$ is $-0.4\,s_{\text{rain}}+0.1\,s_{\text{sun}}=0$, so $s_{\text{sun}}=4\,s_{\text{rain}}$, and $\mathbf s=(\tfrac15,\tfrac45)$: 20% of summer days are rainy. Check: $0.6\cdot0.2+0.1\cdot0.8=0.2$.
+
+13. In the order Map, Clues, Prize, the columns are Map: $(0,\tfrac12,\tfrac12)$, Clues: $(1,0,0)$, Prize: $(0,1,0)$:
+$L=\begin{bmatrix}0&1&0\\ \tfrac12&0&1\\ \tfrac12&0&0\end{bmatrix}$. The votes are $r_{\text{Map}}=r_{\text{Clues}}$, $r_{\text{Clues}}=\tfrac12r_{\text{Map}}+r_{\text{Prize}}$ and $r_{\text{Prize}}=\tfrac12r_{\text{Map}}$. Put $r_{\text{Map}}=m$. Then $r_{\text{Clues}}=m$, $r_{\text{Prize}}=\tfrac m2$, and $2.5m=1$ gives $m=\tfrac25$. So $\mathbf r=(\tfrac25,\tfrac25,\tfrac15)$. Check Clues: $\tfrac15+\tfrac15=\tfrac25$.
+
+14. (a) $L=\begin{bmatrix}0&1\\1&0\end{bmatrix}$, so $(1,0)\to(0,1)\to(1,0)\to(0,1)$: Shop, Home, Shop. It never settles, because the eigenvalue $-1$ flips the sign of the gap every click. (b) The rule is $\mathbf r\mapsto0.85\,L\mathbf r+0.075\,\mathbf 1$, since $\tfrac{0.15}{2}=0.075$. Step 1: $0.85\,(0,1)+0.075=(0.075,\,0.925)$. Step 2: $0.85\,(0.925,\,0.075)+0.075=(0.86125,\,0.13875)$. By symmetry the long run is $(0.5,0.5)$. Check: $0.85\times0.5+0.075=0.5$. The distance from $0.5$ goes $0.5$, $0.425$, $0.36125$, which is $0.5\times0.85^k$, so damping makes the flipping die out.
+
+15. The new vote equations are $r_H=\tfrac12r_S+r_Q$, $r_S=\tfrac12r_H+\tfrac12r_B$, $r_B=\tfrac12r_H$ and $r_Q=\tfrac12r_S+\tfrac12r_B$, where $H$ = Home, $S$ = Shop, $B$ = Blog and $Q$ = Help. Put $r_H=h$. Then $r_B=\tfrac h2$, $r_S=\tfrac h2+\tfrac h4=\tfrac{3h}4$ and $r_Q=\tfrac{3h}8+\tfrac h4=\tfrac{5h}8$. Check the Home equation: $\tfrac{3h}8+\tfrac{5h}8=h$. The sum is $h\,(1+\tfrac34+\tfrac12+\tfrac58)=\tfrac{23h}8=1$, so $h=\tfrac8{23}$ and $\mathbf r=(\tfrac8{23},\tfrac6{23},\tfrac4{23},\tfrac5{23})\approx(0.348,0.261,0.174,0.217)$. Help moves up from last ($0.1$) to third ($0.217$), above Blog. Home goes down from $0.4$ to $0.348$ because Shop now splits its vote between Home and Help instead of giving all of it to Home.
+
+**Bridge to Level 14:** a probability vector has entries that add up to 1. In Level 14 the vectors describe light, and it is the *squares* of the entries that add up to 1: the state is a unit vector, and chances come from the squared lengths of projections.
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §8.1 Probability distributions, §8.2 Markov chains and §8.3 Google's PageRank algorithm. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 14](14-quantum-mechanics.qmd)

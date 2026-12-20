@@ -1,0 +1,190 @@
+---
+title: "Level 12 — Applications: Least Squares, Graphics and Networks"
+description: "Linear algebra course, Level 12: least-squares line fitting with the normal equations, computer graphics with homogeneous coordinates, counting walks with adjacency matrices, and balancing chemical equations with null spaces, with exercises and worked solutions."
+---
+
+[Course home](index.qmd) · [Previous level](11-orthogonality-decompositions.qmd) · [Next level](13-markov-chains-pagerank.qmd)
+
+## Learning objective
+
+Everything from Levels 1 to 11 now goes to work in Puddleton. John's boiler readings do not lie on a straight line. Kit wants to turn and move her drawing on Ada's wall, and she wants to count the ways to walk across town. Ada wants to know how much oxygen her blowtorch burns. One question runs through the level: how do you turn a real problem into vectors and matrices, and what do you do when $A\mathbf x=\mathbf b$ has no exact solution?
+
+## 1. Least squares: the best line through John's boiler log
+
+John switches on his old boiler and reads the water temperature once a minute. At $t=0,1,2,3,4$ minutes he writes down $10,14,15,18,23$ °C. He wants a simple rule $T\approx c+mt$, with a start temperature $c$ and a warming rate $m$, to predict when his shower will be warm. That makes five equations $c+mt_i=T_i$ with only two unknowns, and no straight line passes through all five dots.
+
+![Scene 1. John's five readings do not lie on one line. The green least-squares line $T\approx10+3t$ misses them by the short red bars $0,+1,-1,-1,+1$, whose squares add up to 4, the smallest total any line can reach. The normal equations $A^{\mathsf T}A\hat{\mathbf x}=A^{\mathsf T}\mathbf b$ find it.](images/12-applications-boiler-fit.svg){fig-alt="A plot of John's boiler log: water temperature against minutes after switching on, with dots at 10, 14, 15, 18 and 23 degrees for minutes 0 to 4. A green best line T = 10 + 3t runs through them, and short red bars show the misses 0, +1, -1, -1 and +1, whose squares add up to 4. John stands by his boiler and thermometer saying no line hits all five dots. On the right, badge 1 writes the readings as A x approximately b, with A having rows (1, 0) to (1, 4), x = (c, m) and b = (10, 14, 15, 18, 23), which has no exact solution. Badge 2 multiplies by A transpose to get the matrix with rows (5, 10) and (10, 30) times (c, m) = (80, 190). Badge 3 gives c = 10 and m = 3: 10 degrees at the start and 3 degrees more every minute. Ada says the best line makes the total of squared red misses as small as possible."}
+
+$$
+A^{\mathsf T}A\,\hat{\mathbf x}=A^{\mathsf T}\mathbf b
+$$
+
+**Every symbol explained:** $A$ is the $5\times2$ matrix with one row $(1,t_i)$ per reading. $\hat{\mathbf x}=(c,m)$ (read "x-hat") holds the best start temperature and warming rate. $\mathbf b=(10,14,15,18,23)$ holds the readings. $A\hat{\mathbf x}$ is what the line predicts, and $\mathbf r=\mathbf b-A\hat{\mathbf x}$ are the **residuals**, the red misses in Scene 1. $A^{\mathsf T}$ is the transpose of $A$: its rows turned into columns. "Best" means that the total of squared misses, $\lVert\mathbf b-A\mathbf x\rVert^2$, is as small as possible, which is why the method is called **least squares**. The equations themselves are called the **normal equations**.
+
+**Substitute real numbers:**
+
+$$
+A=\begin{bmatrix}1&0\\1&1\\1&2\\1&3\\1&4\end{bmatrix},\qquad
+A^{\mathsf T}A=\begin{bmatrix}5&10\\10&30\end{bmatrix},\qquad
+A^{\mathsf T}\mathbf b=\begin{bmatrix}80\\190\end{bmatrix}.
+$$
+
+Here $5$ counts the readings, $10=0+1+2+3+4$ and $30=0+1+4+9+16$. On the right, $80=10+14+15+18+23$ and $190=0\cdot10+1\cdot14+2\cdot15+3\cdot18+4\cdot23$. The first equation, $5c+10m=80$, gives $c=16-2m$. Putting that into $10c+30m=190$ gives $160+10m=190$, so $m=3$ and $c=10$. The best line is $T\approx10+3t$. It predicts $10,13,16,19,22$, so the misses are $0,+1,-1,-1,+1$ and their squares add up to $4$. At $t=6$ minutes the line predicts $28$ °C.
+
+**Why it works:** $A\mathbf x=c\,(1,1,1,1,1)+m\,(0,1,2,3,4)$ can only reach combinations of the two columns of $A$. Those combinations form a flat plane inside five-dimensional space, and $\mathbf b$ lies off that plane. The nearest point of the plane is the projection of $\mathbf b$ onto it (Level 6). The miss $\mathbf r$ must then be perpendicular to the plane, which means perpendicular to both columns: $A^{\mathsf T}\mathbf r=\mathbf 0$. Writing $\mathbf r=\mathbf b-A\hat{\mathbf x}$ turns this into the normal equations ("normal" is an old word for perpendicular). Check: $0+1-1-1+1=0$ and $0\cdot0+1\cdot1+2\cdot(-1)+3\cdot(-1)+4\cdot1=0$. With $A=QR$ from Level 11, the same answer comes from $R\hat{\mathbf x}=Q^{\mathsf T}\mathbf b$, which computers prefer because it loses less to rounding.
+
+**What can go wrong:** squaring makes big misses count heavily, so one misread thermometer drags the whole line towards it. A line is only a model. The boiler cannot warm by 3 °C a minute for ever, so predicting two hours ahead is nonsense. If every reading were taken at the same minute, the two columns of $A$ would be parallel, $A^{\mathsf T}A$ would have no inverse, and the warming rate could not be found.
+
+## 2. Computer graphics: turning and sliding Kit's house
+
+Kit draws a little house on her tablet with corners $(0,0)$, $(2,0)$, $(2,2)$, roof $(1,3)$ and $(0,2)$. On Ada's wall she wants it turned a quarter turn and then moved 6 blocks east and 1 north. The turn is the quarter-turn mode $R$ of Level 8. The slide is a problem: as Level 8 showed, every linear map keeps $(0,0)$ where it is, but a slide moves it.
+
+![Scene 2. A turn is a $2\times2$ matrix, but a slide is not linear. Adding a 1 to every point makes both moves $3\times3$ matrices, so "turn, then slide by $(6,1)$" becomes one matrix $M$ that sends the roof $(1,3)$ to $(3,2)$.](images/12-applications-house-graphics.svg){fig-alt="Ada's wall shows a grid with Kit's blue house drawing, corners (0, 0), (2, 0), (2, 2), roof (1, 3) and (0, 2). An orange dashed arc shows the quarter turn R carrying the roof to (-3, 1), where a dashed grey house lies on its side. A teal dashed arrow slides it by (6, 1) to the teal house with roof at (3, 2). Kit asks Ada to turn her house on its side and move it east. On the right: badge 1, a turn is the 2 by 2 matrix R = rows (0, -1) and (1, 0), sending (x, y) to (-y, x); badge 2 in red, a slide sends (0, 0) to (6, 1) but every 2 by 2 matrix keeps (0, 0) at (0, 0); badge 3, adding a 1 gives one 3 by 3 matrix M = rows (0, -1, 6), (1, 0, 1), (0, 0, 1) whose last column is the slide, and M times (1, 3, 1) = (3, 2, 1). Turn first, then slide: M = T times R."}
+
+$$
+\begin{bmatrix}x'\\y'\\1\end{bmatrix}=\begin{bmatrix}a&b&t_x\\c&d&t_y\\0&0&1\end{bmatrix}\begin{bmatrix}x\\y\\1\end{bmatrix}
+$$
+
+**Every symbol explained:** $(x,y)$ is a point of the drawing and $(x',y')$ is where it lands. The extra $1$ is the trick, called **homogeneous coordinates**. The top-left block $\begin{bmatrix}a&b\\c&d\end{bmatrix}$ is the linear part: a turn, stretch or flip. $(t_x,t_y)$ is the slide. The bottom row $0\;0\;1$ keeps the extra 1 equal to 1.
+
+**Substitute real numbers:** turn with $R$, then slide by $(6,1)$. Written as matrices, with the first move on the right:
+
+$$
+M=TR=\begin{bmatrix}1&0&6\\0&1&1\\0&0&1\end{bmatrix}\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}=\begin{bmatrix}0&-1&6\\1&0&1\\0&0&1\end{bmatrix}.
+$$
+
+For the roof, $M(1,3,1)=(0-3+6,\;1+0+1,\;1)=(3,2,1)$, so it lands at $(3,2)$. All five corners: $(0,0)\mapsto(6,1)$, $(2,0)\mapsto(6,3)$, $(2,2)\mapsto(4,3)$, $(1,3)\mapsto(3,2)$ and $(0,2)\mapsto(4,1)$. The house now lies on its side, 6 blocks further east.
+
+**Why it works:** the third column multiplies the extra 1, so it adds $(t_x,t_y)$ to every point: $x'=ax+by+t_x$. In three dimensions the slide is a linear map (it shears the flat layer $z=1$ sideways), so turns, stretches and slides all become $3\times3$ matrices. A whole chain of moves is then one matrix product, worked out once and applied to every point. A graphics card does exactly this, with $4\times4$ matrices for 3D scenes, to millions of points in every frame.
+
+**What can go wrong:** order matters. $M=TR$ turns first and then slides. $RT$ slides first and then turns the moved house around Home, which sends the roof to $(-4,7)$, on the other side of town. Matrices act from right to left.
+
+## 3. Graphs: counting walks with matrix powers
+
+Four roads join Puddleton's places: Home–Bakery, Home–Workshop, Bakery–Workshop and Workshop–Clinic. A river between Home and the Clinic has no bridge. Kit asks, "How many ways can I walk from Home to the Clinic using exactly two roads?"
+
+![Scene 3. The roads become a matrix $A$ with a 1 for every road. Squaring it counts two-road walks: $(A^2)_{HC}=1$, the single walk Home → Workshop → Clinic.](images/12-applications-road-walks.svg){fig-alt="A map of Puddleton with Home, the Bakery, the Workshop and the Clinic at their usual places, joined by four grey roads: Home-Bakery, Home-Workshop, Bakery-Workshop and Workshop-Clinic. A blue river lies between Home and the Clinic. The walk Home to Workshop to Clinic is highlighted in teal with steps 1 and 2. Kit asks how many ways lead from Home to the Clinic using exactly two roads. Badge 1: the adjacency matrix A in the order H, B, W, C has rows (0 1 1 0), (1 0 1 0), (1 1 0 1) and (0 0 1 0). Badge 2: A squared has rows (2 1 1 1), (1 2 1 1), (1 1 3 0) and (1 1 0 1), with the Home-Clinic entry 1 circled. Badge 3: that entry is row H of A times column C of A, (0, 1, 1, 0) times (0, 0, 1, 0) = 0 + 0 + 1 + 0 = 1, the only two-road walk Home to Workshop to Clinic. The diagonal of A squared counts the roads at each place: H 2, B 2, W 3, C 1."}
+
+$$
+(A^2)_{ij}=\sum_k A_{ik}\,A_{kj}
+$$
+
+**Every symbol explained:** $A$ is the **adjacency matrix**, with rows and columns in the order Home, Bakery, Workshop, Clinic ($H,B,W,C$). $A_{ij}=1$ if a road joins place $i$ to place $j$, and $0$ if not. The index $k$ runs over the possible middle stops. $A_{ik}A_{kj}$ is 1 exactly when both roads exist, so the sum counts the two-road walks from $i$ to $j$. In general, $(A^n)_{ij}$ counts the walks of $n$ roads.
+
+**Substitute real numbers:**
+
+$$
+A=\begin{bmatrix}0&1&1&0\\1&0&1&0\\1&1&0&1\\0&0&1&0\end{bmatrix},\qquad
+A^2=\begin{bmatrix}2&1&1&1\\1&2&1&1\\1&1&3&0\\1&1&0&1\end{bmatrix}.
+$$
+
+$(A^2)_{HC}=A_{HH}A_{HC}+A_{HB}A_{BC}+A_{HW}A_{WC}+A_{HC}A_{CC}=0+0+1\cdot1+0=1$. The only two-road walk is Home → Workshop → Clinic. The diagonal counts walks that go out along a road and straight back, so it equals the number of roads at each place: Home 2, Bakery 2, Workshop 3, Clinic 1. And $(A^2)_{WC}=0$: no two-road walk leads from the Workshop to the Clinic, because the only road into the Clinic starts at the Workshop itself.
+
+**Why it works:** a two-road walk from $i$ to $j$ is a choice of a middle stop $k$ with a road $i$–$k$ and a road $k$–$j$. The row-times-column rule of matrix multiplication (Level 5) adds up exactly those choices. Roads run both ways, so $A$ is symmetric. One-way streets give a matrix that is not symmetric (Exercise 6).
+
+**What can go wrong:** walks may visit a place twice, so Home → Bakery → Home counts as a walk. Counting routes that never repeat a place is much harder. The rows and the columns must list the places in the same order.
+
+## 4. Balancing chemical equations: a null space in Ada's workshop
+
+Ada's blowtorch burns propane: $\mathrm{C_3H_8}+\mathrm{O_2}\to\mathrm{CO_2}+\mathrm{H_2O}$. Atoms are never created or destroyed, so the numbers of molecules $a,b,c,d$ must give the same count of every kind of atom on both sides.
+
+![Scene 4. Counting atoms gives one equation per element, $B\mathbf x=\mathbf 0$. The balanced reactions form the null space of $B$, every multiple of $(1,5,3,4)$: one propane burns with five oxygen molecules into three carbon dioxide and four water molecules.](images/12-applications-blowtorch-atoms.svg){fig-alt="Ada holds her blowtorch and asks how much oxygen it burns. The reaction a C3H8 + b O2 gives c CO2 + d H2O is written with a, b, c, d in orange. A row of ball-and-stick molecules shows 1 propane and 5 oxygen molecules turning into 3 carbon dioxide and 4 water molecules, with carbon dark grey, hydrogen white and oxygen blue; a tally shows carbon 3 = 3, hydrogen 8 = 8 and oxygen 10 = 10 on both sides. Badge 1 gives one equation per element: 3a = c, 8a = 2d and 2b = 2c + d. Badge 2 moves everything to the left as B x = 0 with B = rows (3, 0, -1, 0), (8, 0, 0, -2), (0, 2, -2, -1), columns labelled a, b, c, d. Badge 3: the null space is x = a times (1, 5, 3, 4); with a = 1, C3H8 + 5 O2 gives 3 CO2 + 4 H2O, so 1000 propane molecules need 5000 oxygen molecules and make 3000 carbon dioxide."}
+
+$$
+B\mathbf x=\mathbf 0,\qquad
+B=\begin{bmatrix}3&0&-1&0\\8&0&0&-2\\0&2&-2&-1\end{bmatrix},\qquad \mathbf x=(a,b,c,d)
+$$
+
+**Every symbol explained:** each row of $B$ is one element (carbon, hydrogen, oxygen) and each column is one kind of molecule. An entry counts that element's atoms in that molecule. The products get a minus sign because they have been moved to the left-hand side. $\mathbf x$ lists the numbers of molecules. The balanced reactions are the solutions of $B\mathbf x=\mathbf 0$, which make up the **null space** of $B$ (Level 7).
+
+**Substitute real numbers:** carbon gives $3a-c=0$, hydrogen $8a-2d=0$ and oxygen $2b-2c-d=0$. There are four unknowns and three equations, so one number is free. Choose $a=1$. Then $c=3$, $d=4$ and $2b=6+4=10$, so $b=5$:
+
+$$
+\mathrm{C_3H_8}+5\,\mathrm{O_2}\to3\,\mathrm{CO_2}+4\,\mathrm{H_2O}.
+$$
+
+Count to check: carbon $3=3$, hydrogen $8=4\cdot2$, and oxygen $5\cdot2=10=3\cdot2+4$. Burning 1000 propane molecules uses 5000 oxygen molecules and makes 3000 carbon dioxide molecules.
+
+**Why it works:** $B$ has rank 3, so its null space has dimension $4-3=1$ (Level 7). It is a single line of solutions, all the multiples of $(1,5,3,4)$, and chemists pick the smallest whole numbers on that line.
+
+**What can go wrong:** a fraction only means you need to scale up. Choosing $d=1$ gives $a=\tfrac14$, so multiply everything by 4. A negative number means a molecule is on the wrong side. If the null space were only $\mathbf 0$, the reaction as written could not happen.
+
+**More applications.** The book's applications chapter also covers input–output models in economics, electric circuits, the Fibonacci numbers through matrix powers, linear programming, cryptography, error-correcting codes and Fourier analysis. Each one makes the same move: write the problem with vectors and matrices, then use a tool you already have.
+
+## Guided practice
+
+**Example A — a three-reading fit.** On another day John reads 12, 13 and 17 °C at $t=0,1,2$. Here $A^{\mathsf T}A=\begin{bmatrix}3&3\\3&5\end{bmatrix}$: 3 readings, $0+1+2=3$ and $0+1+4=5$. And $A^{\mathsf T}\mathbf b=(42,47)$: $12+13+17=42$ and $0\cdot12+1\cdot13+2\cdot17=47$. From $3c+3m=42$ you get $c=14-m$. Then $3(14-m)+5m=47$ gives $2m=5$, so $m=2.5$ and $c=11.5$. The line is $T\approx11.5+2.5t$, with misses $+0.5,-1,+0.5$. Check: the misses add up to 0, and $0\cdot0.5+1\cdot(-1)+2\cdot0.5=0$.
+
+**Example B — turning the house about its own corner.** Ada wants to turn the house a quarter turn about its corner $(2,0)$ instead of about Home. Slide that corner to Home, turn, and slide it back:
+
+$$
+M=\begin{bmatrix}1&0&2\\0&1&0\\0&0&1\end{bmatrix}\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}\begin{bmatrix}1&0&-2\\0&1&0\\0&0&1\end{bmatrix}=\begin{bmatrix}0&-1&2\\1&0&-2\\0&0&1\end{bmatrix}.
+$$
+
+Check: $M(2,0,1)=(0+0+2,\;2+0-2,\;1)=(2,0,1)$, so the corner stays put. The roof goes to $M(1,3,1)=(-3+2,\;1-2,\;1)=(-1,-1,1)$. Read the product from right to left: slide, turn, slide back.
+
+## Exercises
+
+Try each one before opening the solutions.
+
+### Warm-up
+
+1. Fit the best line $y=c+mt$ to the points $(0,2)$, $(1,2)$, $(2,4)$ and $(3,8)$ with the normal equations. List the misses.
+2. Fit a line through the origin, $y=mt$, to $(1,1)$, $(2,6)$ and $(3,5)$. (Here $A$ has the single column $(1,2,3)$.)
+3. Write the $3\times3$ matrix for "slide by $(-2,3)$" and apply it to $(1,1)$. Which matrix undoes it?
+4. Show that the slide $f(\mathbf p)=\mathbf p+(6,1)$ is not linear by testing $f(\mathbf 0)$, and by comparing $f(2\mathbf p)$ with $2f(\mathbf p)$ for $\mathbf p=(1,0)$.
+5. Compute $R^2$ for the quarter-turn $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$. Which move is it? Where does it send the roof $(1,3)$?
+6. Three one-way streets form a loop $1\to2\to3\to1$. Write the adjacency matrix $D$, with $D_{ij}=1$ for a street from $i$ to $j$, and compute $D^2$ and $D^3$. What do they mean?
+7. Balance $\mathrm{N_2}+\mathrm{H_2}\to\mathrm{NH_3}$ (making ammonia) as a null-space problem.
+
+### Puddleton exercises
+
+![Scene 5. Exercise set-up: John's frosty-morning log, Kit's house again, a new bridge on the road map, and Ada's rusting wrench. Every orange ? is a question below.](images/12-applications-exercise-town.svg){fig-alt="Four panels. Top left, exercises 8 and 9: John's frosty-morning readings 7, 11, 13 and 13 degrees at minutes 0 to 3 with a grey dashed line through the first and last dots; the best line T = ? + ? t, the temperature at minute 5 and whether Kit's dashed line is better or worse are question marks. Top right, exercises 10 to 12: Kit's blue house on a small grid; the 3 by 3 matrix and corners for doubling and then sliding by (1, 1), the roof when the slide by (6, 1) comes before the turn, and the drawing point behind the wall dot (5, 2) are question marks. Bottom left, exercise 13: the road map with an orange dashed bridge from Home to the Clinic; the new matrix A and the numbers of two-road walks from Home to Clinic, Bakery to Clinic and Workshop back to Workshop are question marks. Bottom right, exercise 14: Ada's wrench rusts under a raincloud; question mark Fe + question mark O2 gives question mark Fe2O3, the smallest whole numbers and the oxygen molecules for 100 iron atoms are question marks."}
+
+8. On a frosty morning John reads $7,11,13,13$ °C at $t=0,1,2,3$. Find the best line, its misses and the total of squared misses. What does the line predict at $t=5$?
+9. Kit says, "Just draw the line through the first and last readings." Find the total of squared misses for her line through $(0,7)$ and $(3,13)$, and compare it with Exercise 8.
+10. Ada doubles Kit's house (scales it by 2 about Home) and then slides it by $(1,1)$. Write the single $3\times3$ matrix and find where all five corners land.
+11. This time Ada slides by $(6,1)$ first and then turns with $R$. Write $RT$ and find where the roof $(1,3)$ goes. Compare with Section 2.
+12. With $M=TR$ from Section 2, Ada's wall shows a dot at $(5,2)$. Which point of Kit's drawing made it? Find $M^{-1}$ first.
+13. Puddleton builds a bridge from Home to the Clinic. Write the new adjacency matrix and its square. How many two-road walks lead from Home to the Clinic, from the Bakery to the Clinic, and from the Workshop back to itself? Counting walks of one or two roads, how many ways lead from Home to the Clinic?
+14. Ada's wrench rusts in the Puddleton rain: $\mathrm{Fe}+\mathrm{O_2}\to\mathrm{Fe_2O_3}$. Balance it as a null-space problem. How many oxygen molecules do 100 iron atoms need?
+
+## Worked solutions and explanations
+
+1. $A$ has rows $(1,t)$ for $t=0,1,2,3$, so $A^{\mathsf T}A=\begin{bmatrix}4&6\\6&14\end{bmatrix}$ and $A^{\mathsf T}\mathbf b=(2+2+4+8,\;0+2+8+24)=(16,34)$. From $4c+6m=16$ you get $c=4-1.5m$. Then $6(4-1.5m)+14m=34$ gives $24+5m=34$, so $m=2$ and $c=1$. The line is $y=1+2t$, with predictions $1,3,5,7$ and misses $+1,-1,-1,+1$. Check: the misses add up to 0, and $0\cdot1+1\cdot(-1)+2\cdot(-1)+3\cdot1=0$.
+
+2. With one column $\mathbf a=(1,2,3)$, the normal equation is $(\mathbf a\cdot\mathbf a)\,m=\mathbf a\cdot\mathbf b$: the projection of Level 6. $\mathbf a\cdot\mathbf a=14$ and $\mathbf a\cdot\mathbf b=1+12+15=28$, so $m=2$. The misses are $1-2=-1$, $6-4=2$ and $5-6=-1$. Check: $(1,2,3)\cdot(-1,2,-1)=-1+4-3=0$.
+
+3. $T=\begin{bmatrix}1&0&-2\\0&1&3\\0&0&1\end{bmatrix}$ and $T(1,1,1)=(1-2,\;1+3,\;1)=(-1,4,1)$, so the point lands at $(-1,4)$. The slide by $(2,-3)$ undoes it: $\begin{bmatrix}1&0&2\\0&1&-3\\0&0&1\end{bmatrix}$ sends $(-1,4)$ back to $(1,1)$.
+
+4. $f(\mathbf 0)=(6,1)\ne\mathbf 0$, but a linear map must send $\mathbf 0$ to $\mathbf 0$. Also $f(2\mathbf p)=(2,0)+(6,1)=(8,1)$, while $2f(\mathbf p)=2\,(7,1)=(14,2)$. These differ, so $f$ is not linear. That is why the slide needs the extra coordinate.
+
+5. $R^2=\begin{bmatrix}0&-1\\1&0\end{bmatrix}\begin{bmatrix}0&-1\\1&0\end{bmatrix}=\begin{bmatrix}-1&0\\0&-1\end{bmatrix}$, a half turn, which is two quarter turns. The roof goes to $(-1,-3)$, the point opposite it on the other side of Home.
+
+6. $D=\begin{bmatrix}0&1&0\\0&0&1\\1&0&0\end{bmatrix}$, $D^2=\begin{bmatrix}0&0&1\\1&0&0\\0&1&0\end{bmatrix}$ and $D^3=I$. $D^2$ has a 1 from 1 to 3, from 2 to 1 and from 3 to 2: two streets always take you two steps round the loop. $D^3=I$ says that three streets always bring you back to where you started, and that there is no other walk of three streets. $D$ is not symmetric because the streets are one-way.
+
+7. Write $a\,\mathrm{N_2}+b\,\mathrm{H_2}\to c\,\mathrm{NH_3}$. Nitrogen gives $2a=c$ and hydrogen gives $2b=3c$. Choose $c=2$; then $a=1$ and $b=3$, so $\mathrm{N_2}+3\,\mathrm{H_2}\to2\,\mathrm{NH_3}$. Check: nitrogen $2=2$ and hydrogen $6=6$. The null space of $\begin{bmatrix}2&0&-1\\0&2&-3\end{bmatrix}$ is the line through $(1,3,2)$.
+
+8. $A^{\mathsf T}A=\begin{bmatrix}4&6\\6&14\end{bmatrix}$ as in Exercise 1, and $A^{\mathsf T}\mathbf b=(7+11+13+13,\;0+11+26+39)=(44,76)$. From $4c+6m=44$ you get $c=11-1.5m$. Then $6(11-1.5m)+14m=76$ gives $66+5m=76$, so $m=2$ and $c=8$. The line is $T\approx8+2t$, predicting $8,10,12,14$. The misses are $-1,+1,+1,-1$, and their squares add up to $4$. At $t=5$ the line predicts $18$ °C.
+
+9. Kit's line through $(0,7)$ and $(3,13)$ has slope $\tfrac{13-7}{3}=2$, so it is $T=7+2t$. It predicts $7,9,11,13$, with misses $0,2,2,0$ and a total of squares of $8$. That is twice the $4$ of the least-squares line: hitting two dots exactly made the other two misses large. The least-squares line is the best one by definition, so no line can do better than 4.
+
+10. Scale first, then slide: $M=\begin{bmatrix}1&0&1\\0&1&1\\0&0&1\end{bmatrix}\begin{bmatrix}2&0&0\\0&2&0\\0&0&1\end{bmatrix}=\begin{bmatrix}2&0&1\\0&2&1\\0&0&1\end{bmatrix}$. The corners land at $(0,0)\mapsto(1,1)$, $(2,0)\mapsto(5,1)$, $(2,2)\mapsto(5,5)$, $(1,3)\mapsto(3,7)$ and $(0,2)\mapsto(1,5)$. Check the roof: $2\cdot1+1=3$ and $2\cdot3+1=7$.
+
+11. $RT=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}\begin{bmatrix}1&0&6\\0&1&1\\0&0&1\end{bmatrix}=\begin{bmatrix}0&-1&-1\\1&0&6\\0&0&1\end{bmatrix}$. The roof $(1,3)$ first slides to $(7,4)$ and then turns to $(-4,7)$. Directly: $RT(1,3,1)=(-3-1,\;1+6,\;1)=(-4,7,1)$. In Section 2, $TR$ sent the roof to $(3,2)$: the same two moves in a different order land somewhere else.
+
+12. Undo the moves in reverse order: $M^{-1}=R^{-1}T^{-1}=\begin{bmatrix}0&1&0\\-1&0&0\\0&0&1\end{bmatrix}\begin{bmatrix}1&0&-6\\0&1&-1\\0&0&1\end{bmatrix}=\begin{bmatrix}0&1&-1\\-1&0&6\\0&0&1\end{bmatrix}$. Then $M^{-1}(5,2,1)=(2-1,\;-5+6,\;1)=(1,1,1)$, so the dot came from the point $(1,1)$ of Kit's drawing, inside the house. Check: $M(1,1,1)=(-1+6,\;1+1,\;1)=(5,2,1)$.
+
+13. The new matrix gains a 1 in the Home–Clinic and Clinic–Home places:
+$$
+A=\begin{bmatrix}0&1&1&1\\1&0&1&0\\1&1&0&1\\1&0&1&0\end{bmatrix},\qquad A^2=\begin{bmatrix}3&1&2&1\\1&2&1&2\\2&1&3&1\\1&2&1&2\end{bmatrix}.
+$$
+Home to the Clinic: $(A^2)_{HC}=1$, still only via the Workshop, because the bridge on its own is a one-road walk. Bakery to the Clinic: $(A^2)_{BC}=2$, via Home and over the new bridge, or via the Workshop. Workshop back to itself: $(A^2)_{WW}=3$, one for each of its roads. Walks of one or two roads from Home to the Clinic: $A_{HC}+(A^2)_{HC}=1+1=2$.
+
+14. Write $a\,\mathrm{Fe}+b\,\mathrm{O_2}\to c\,\mathrm{Fe_2O_3}$. Iron gives $a=2c$ and oxygen gives $2b=3c$. The matrix is $\begin{bmatrix}1&0&-2\\0&2&-3\end{bmatrix}$, and its null space is the line through $(4,3,2)$; choosing $c=2$ avoids fractions. So $4\,\mathrm{Fe}+3\,\mathrm{O_2}\to2\,\mathrm{Fe_2O_3}$. Check: iron $4=4$ and oxygen $6=6$. Every 4 iron atoms need 3 oxygen molecules, so 100 iron atoms need $100\cdot\tfrac34=75$.
+
+**Bridge to Level 13:** powers of a matrix counted walks on Puddleton's roads. Level 13 puts probabilities on the roads instead of 0s and 1s. The weather matrix (rain stays rain with probability 0.8, sun turns to rain with 0.5), raised to higher and higher powers, gives the long-run share of rainy days, $5/7$. The same idea ranks web pages (PageRank).
+
+**Book link:** Ivan Savov, *No Bullshit Guide to Linear Algebra* (2nd ed.), §7.1 Balancing chemical equations, §7.4 Graphs, §7.7 Least squares approximate solutions and §7.8 Computer graphics. The rest of Chapter 7 covers §7.2 Input–output models in economics, §7.3 Electric circuits, §7.5 Fibonacci sequence, §7.6 Linear programming, §7.9 Cryptography, §7.10 Error-correcting codes and §7.11 Fourier analysis. The explanations, story and exercises here are original; the book's text, figures and problems are not reproduced.
+
+[Course home](index.qmd) · [Continue to Level 13](13-markov-chains-pagerank.qmd)

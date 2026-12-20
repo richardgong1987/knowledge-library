@@ -232,9 +232,9 @@ Keep program code separate and optional. The purpose is to learn abstract mathem
 
 ## Mathematics / Bayes' Theorem course: one illustrated story world
 
-Applies to every lesson in `mathematics/bayes-theorem/`. The model lesson is [`01-basic-probability.qmd`](mathematics/bayes-theorem/01-basic-probability.qmd). Run `python3 mathematics/bayes-theorem/illustrations/build_figures.py --check` before publishing.
+Applies to every lesson in `mathematics/bayes-theorem/`. The model lesson is [`01-basic-probability.qmd`](mathematics/bayes-theorem/01-basic-probability.qmd). Run `python3 mathematics/puddleton/build_figures.py --check` before publishing.
 
-**One town, one cast, every level.** All pictures happen in Puddleton, a small rainy town. The cast is drawn once in [`illustrations/cast.svg`](mathematics/bayes-theorem/illustrations/cast.svg) and is never redrawn or restyled inside a figure. Do not invent a new setting, a new art style or a new character for a single picture: put the scenario in the hands of someone from the cast instead.
+**One town, one cast, every level.** All pictures happen in Puddleton, a small rainy town. The cast is drawn once in [`mathematics/puddleton/cast.svg`](mathematics/puddleton/cast.svg), shared with the linear algebra course, and is never redrawn or restyled inside a figure. Do not invent a new setting, a new art style or a new character for a single picture: put the scenario in the hands of someone from the cast instead.
 
 | Character or place | Role in the pictures |
 |---|---|
@@ -251,7 +251,7 @@ Applies to every lesson in `mathematics/bayes-theorem/`. The model lesson is [`0
 - An exercise scene shows the given numbers and marks each asked quantity with an orange `?`. It never shows an answer.
 - Follow the Fixed Income figure rules: a cream card (`#fffdf7`, `viewBox` 800 wide), the header `Scene k · title`, a muted tag at the top right (`Level n · Puddleton`, or `Level n · exercises`), numbered orange badges, labels carrying the lesson's numbers, and a `<title>` and `<desc>` that state the numbers.
 - Colours: ink `#1f2937`, muted `#6b7280`; red `#dc2626` for the hypothesis being tested (red ball, infected, defective, faulty, overloaded) and blue `#2563eb` for its alternative; teal `#167b72` for Ada and results; orange `#d97706` for badges and questions; green `#16a34a` for evidence that is kept; grey for outcomes the evidence rules out. Three numbered hypotheses (boxes, servers) are blue, orange and `#0d9488`, as in the Level 8 interactive lab; boiler states are normal blue, degraded orange, failed red.
-- Draw the cast with `<use href="#john" …/>`. Leave `<!-- cast:start -->` and `<!-- cast:end -->` inside `<defs>`, then run `python3 mathematics/bayes-theorem/illustrations/build_figures.py <files>` to copy in the symbols. A new recurring prop goes into `cast.svg`, not into one figure.
+- Draw the cast with `<use href="#john" …/>`. Leave `<!-- cast:start -->` and `<!-- cast:end -->` inside `<defs>`, then run `python3 mathematics/puddleton/build_figures.py <files>` to copy in the symbols. A new recurring prop goes into `cast.svg`, not into one figure.
 
 ## Computing Foundations: Operating Systems, Compilers, Quantum Computing
 
@@ -264,15 +264,51 @@ Every chapter requires a real motivating problem, exactly one principal mathemat
 Prefer a 10-line minimal example to a complicated framework. Python examples are independent numerical checks, not OS kernels, compiler toolchains or quantum-hardware simulators. The curriculum and examples must pass automated checks. Do not create placeholder pages.
 
 
-## Mathematics / Linear Algebra Fundamentals
+## Mathematics / Linear Algebra Fundamentals: the Puddleton picture course
 
-Base the curriculum on the uploaded *No Bullshit Guide to Linear Algebra*, second edition by Ivan Savov. **The supplied PDF is a 152-page extended preview of a 596-page full textbook.** Use its actual contents and excerpts as the source of the chapter taxonomy. Do not pretend the complete book has been read, and do not copy copyrighted exercises, figures or solution prose. Chapters supported primarily by a table-of-contents entry must be described as **independently developed mathematical lessons**.
+Applies to every lesson in `mathematics/linear-algebra/`. The source is the uploaded *No Bullshit Guide to Linear Algebra*, second edition, by Ivan Savov. **The supplied PDF is a 152-page extended preview of a 596-page book.** Follow its order and ideas; write every explanation, example, figure and exercise yourself. Never copy the book's prose, figures, exercises or solutions, and never commit the PDF.
 
-Preserve the book's progression: math prerequisites; vector and matrix operations; row reduction, determinants and inverses; geometry and vector spaces; linear transformations and change of basis; eigenvalues and decompositions; applications; probability; quantum mechanics.
+**Same town, same people as the Bayes course.** Linear algebra happens in Puddleton too, drawn from the shared cast in [`mathematics/puddleton/cast.svg`](mathematics/puddleton/cast.svg). Run `python3 mathematics/puddleton/build_figures.py --check` before publishing.
 
-Every written lesson must have one clear question, one mathematical relationship, **immediate definitions of all symbols**, a numerical substitution, a derivation or explanation of why the relationship holds, a limitation and a practice question. Reuse the tablet-to-wall linear transformation and very small 2×2 matrices to build connected intuition. Do not turn the category into 24 unconnected definitions or a large programming framework.
+| Who | Linear algebra role |
+|---|---|
+| **Kit** (10) | Draws arrows on her tablet, hunts treasure on the Puddleton map, asks the naive question |
+| **Ada** | The engineer: her wall screen shows Kit's tablet through a projector; her matrix machine turns one vector into another |
+| **John** | Buys buns, cookies and muffins at the Bakery; logs his old boiler; tests sunglasses (polarizers) |
+| **Dr Rosa** | Places orders, keeps clinic records, checks the probability vectors |
 
-Tests verify selected arithmetic; they do not replace formal proof.
+**Numbers that come back.** Reuse these so each level adds a new view of a story the reader already knows.
+
+| Thread | Fixed facts |
+|---|---|
+| Puddleton map | $x$ = blocks east, $y$ = blocks north. Home $H=(0,0)$, Treasure $(3,2)$, Bakery $(4,1)$, Workshop $(1,3)$, Clinic $(-2,2)$. Kit's moves: skip $\mathbf s=(1,1)$, step $\mathbf e=(1,0)$, so Treasure $=2\mathbf s+\mathbf e$ |
+| Tablet → wall | Ada's screen in normal mode is $A=\begin{bmatrix}2&1\\1&-1\end{bmatrix}$: $T(1,0)=(2,1)$, $T(0,1)=(1,-1)$, Kit's swipe $(3,2)\mapsto(8,1)$, $\det A=-3$, $A^{-1}=\tfrac13\begin{bmatrix}1&1\\1&-2\end{bmatrix}$ |
+| Stretch mode | $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$: eigenvalue 3 along $(1,1)$, eigenvalue 1 along $(1,-1)$ |
+| Quarter-turn mode | $R=\begin{bmatrix}0&-1\\1&0\end{bmatrix}$ turns every arrow 90° anticlockwise: $R(3,2)=(-2,3)$ |
+| Bakery | bun $b=£2$, cookie $c=£1$, muffin $m=£3$. John: $2b+3c=7$; Ada: $b+c=3$. With muffins: John $2b+3c+m=10$, Ada $b+c+m=6$, Kit $c+m=4$ (one answer). Rosa's $b+2m=8$ is true but equals $3\times$Ada $-$ John, so John, Ada and Rosa alone leave the prices undetermined (Level 4) |
+| Weather | rain stays rain 0.8, rain → sun 0.2, sun → rain 0.5, sun stays sun 0.5; long-run share of rainy days $5/7$ |
+
+**Lesson shape.** Each level page follows this order:
+
+1. `## Learning objective`: the one question of the level, asked in the story.
+2. Two to four numbered idea sections (`## 1. …`). Each one gives the story moment, its Scene, one displayed formula, then **Every symbol explained:**, **Substitute real numbers:** and why the formula holds. Say what can go wrong.
+3. `## Guided practice`: two examples worked step by step.
+4. `## Exercises`: at least twelve numbered problems. Under `### Warm-up`, plain computations. Under `### Puddleton exercises`, an exercise set-up Scene and then story problems.
+5. `## Worked solutions and explanations`: one entry per exercise, with the same number. Each entry gives the answer, the steps, and a one-line check or reason, so a reader who got it wrong can see where.
+6. `**Bridge to Level n+1:**`, then `**Book link:**` with the matching sections of Savov's book, then the navigation line.
+
+**Figures.** These are the same rules as the Bayes course. Use a cream card `#fffdf7` with border `#e7dcc4`, an 800-wide viewBox and a 20px bold header "Scene k · …" at (24,36). Put a muted tag "Level n · Puddleton" (or "Level n · exercises") at the top right. Use `'Segoe UI', Helvetica, Arial, sans-serif`, orange `#d97706` numbered badges, and at least three captioned Scenes per level. Exercise Scenes show only the givens, with orange "?" marks. Captions and `fig-alt` say what the picture shows, and a picture should explain itself with little text.
+
+| Colour | Means |
+|---|---|
+| blue `#2563eb` (`arrow-blue`) | first input vector, $x$-direction, $\mathbf e_1$ |
+| orange `#d97706` (`arrow-orange`) | second input vector, $y$-direction, $\mathbf e_2$ |
+| teal `#167b72` (`arrow-teal`) | result: a sum, an output, an image on the wall |
+| green `#16a34a` (`arrow-green`) | a special direction kept by the map: eigenvector, projection, best fit |
+| red `#dc2626` (`arrow-red`) | wrong, forbidden or not linear |
+| grid `#e5e7eb`, axes `#9ca3af`, ink `#1f2937`, muted `#6b7280` | coordinate planes and text |
+
+Tests and checks verify arithmetic; they do not replace a proof.
 
 
 ## Interviews (future book-based section)
